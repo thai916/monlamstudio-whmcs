@@ -28,7 +28,7 @@ foreach ([
     'tblconfiguration (setting varchar(64), value text)', 'tbladdonmodules (id int auto_increment primary key, module varchar(64), setting varchar(64), value text)',
     'tblactivitylog (id int auto_increment primary key, date datetime, description text)', 'tbladmins (id int, roleid int)', 'tblproducts (id int, name varchar(64))',
     "tblhosting (id int primary key, userid int, packageid int, domain varchar(255), domainstatus varchar(20), nextduedate date, billingcycle varchar(20))",
-    'tblclients (id int, currency int)', 'tblcurrencies (id int, code char(3))', 'tblinvoices (id int primary key, userid int, status varchar(20), duedate date)', 'tblinvoiceitems (id int auto_increment primary key, invoiceid int, userid int, type varchar(20), relid int)',
+    'tblclients (id int, currency int)', 'tblcurrencies (id int, code char(3))', 'tblinvoices (id int primary key, userid int, status varchar(20), duedate date, paymentmethod varchar(20) default "razorpay")', 'tblpaymentgateways (gateway varchar(20), setting varchar(20), value text)', 'tblinvoiceitems (id int auto_increment primary key, invoiceid int, userid int, type varchar(20), relid int)',
 ] as $ddl) {
     $pdo->exec("CREATE TABLE $ddl ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 }
@@ -109,7 +109,7 @@ t('search, single-service view and other tabs render', function () use ($admin, 
     ok(strpos($r[1], 'suspended.org') !== false && strpos($r[1], 'twice.org') === false);
     foreach (['overview', 'settings', 'logs', 'pause_reminders'] as $f) {
         $r = $admin('module=monlam_studio_whmcs&feature=' . $f);
-        ok($r[0] === 200 && strpos($r[1], 'unexpected error') === false && strpos($r[1], 'v0.6.0') !== false, $f);
+        ok($r[0] === 200 && strpos($r[1], 'unexpected error') === false && strpos($r[1], 'v0.6.1') !== false, $f);
     }
 });
 t('changes need the token, addon access and the permission', function () use ($admin, $tab) {
@@ -166,6 +166,36 @@ t('per-service setting wins over the default; suspended and overdue works; no pa
     $admin($tab, ['token' => 'stub-token', 'monlam_billing_action' => 'set_mode', 'service' => 5, 'mode' => '']);
     $r = $ask('notexample.org', $key(5))[1];
     eq(['1_month', false, 50], [$r['mode'], $r['show'], $r['days_until_due']]);
+});
+t('pay_url is the Quick Pay link when there is one, else the invoice page', function () use ($ask, $key, $http) {
+    DB::table('tblclients')->insert(['id' => 10, 'currency' => 1]);
+    DB::table('tblcurrencies')->insert(['id' => 1, 'code' => 'INR']);
+    $page = 'https://billing.example.net/viewinvoice.php?id=102';
+    $url = function () use ($ask, $key) { return $ask('example.org', $key(1))[1]['pay_url']; };
+    eq($page, $url(), 'Razorpay gateway not active');
+    DB::table('tblpaymentgateways')->insert(['gateway' => 'razorpay', 'setting' => 'type', 'value' => 'CC']);
+    $guest = $url();
+    ok((bool) preg_match('#^https://billing\.example\.net(/modules/addons/monlam_studio_whmcs/pay\.php\?token=[A-Za-z0-9_-]{43})$#', $guest, $m), $guest);
+    eq($guest, $url(), 'permanent');
+    eq(['md_payment_url' => $guest], (function () {
+        DB::schema()->create('tblemailtemplates', function ($t) { $t->string('name'); $t->string('type'); });
+        DB::table('tblemailtemplates')->insert(['name' => 'Invoice Created', 'type' => 'invoice']);
+        MonlamWhmcsSuite\Core\Features::reset();
+        MonlamWhmcsSuite\Core\Features::load('quick_pay');
+        return MonlamWhmcsSuite\QuickPay\HookHandlers::emailPreSend(['messagename' => 'Invoice Created', 'relid' => 102]);
+    })(), 'same link as in emails');
+    $r = $http($m[1], null);
+    ok($r[0] === 200 && strpos($r[1], '1,180.00') !== false, 'the link opens without a login: ' . $r[0] . ' ' . substr(strip_tags($r[1]), 0, 200));
+    DB::table('tblinvoices')->where('id', 102)->update(['paymentmethod' => 'banktransfer']);
+    eq($page, $url(), 'other payment method');
+    DB::table('tblinvoices')->where('id', 102)->update(['paymentmethod' => 'razorpay']);
+    DB::table('mod_md_quickpay_tokens')->where('invoice_id', 102)->update(['status' => 'revoked']);
+    eq($page, $url(), 'revoked');
+    DB::table('mod_md_quickpay_tokens')->where('invoice_id', 102)->update(['status' => 'active']);
+    DB::table('mod_md_bsuite_kv')->where('k', 'state:quick_pay')->update(['v' => 'disabled']);
+    eq($page, $url(), 'Quick Pay off');
+    DB::table('mod_md_bsuite_kv')->where('k', 'state:quick_pay')->update(['v' => 'enabled']);
+    eq($guest, $url());
 });
 t('free service has no date', function () use ($ask, $key) {
     $r = $ask('free.org', $key(4))[1];

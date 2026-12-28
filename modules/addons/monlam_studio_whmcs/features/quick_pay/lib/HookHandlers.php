@@ -34,24 +34,28 @@ final class HookHandlers
             if ($name === '' || $invoiceId <= 0 || !self::isInvoiceTemplate($name)) {
                 return [];
             }
-            $empty = ['md_payment_url' => '']; // defined for every invoice email so {if $md_payment_url} works
-            if (!Settings::enabled()) {
-                return $empty;
-            }
-            $creds = Services::gatewayConfig()->credentials();
-            if ($creds === null || ($creds->env() === 'test' && !Settings::allowTestKeys())) {
-                return $empty;
-            }
-            $facts = InvoiceService::facts($invoiceId);
-            if (InvoiceService::eligibility($facts) !== Eligibility::OK) {
-                return $empty;
-            }
-            $token = TokenService::tokenFor($invoiceId, $facts['userId']);
-            $url = $token !== null ? Urls::pay($token) : null;
-            return ['md_payment_url' => $url ?? ''];
+            return ['md_payment_url' => self::paymentUrl($invoiceId) ?? '']; // defined for every invoice email so {if $md_payment_url} works
         } catch (\Throwable $e) {
             return ['md_payment_url' => ''];
         }
+    }
+
+    /** Permanent guest payment URL of an invoice, or null when it cannot be paid through Quick Pay now. No Razorpay call. */
+    public static function paymentUrl(int $invoiceId): ?string
+    {
+        if (!Settings::enabled()) {
+            return null;
+        }
+        $creds = Services::gatewayConfig()->credentials();
+        if ($creds === null || ($creds->env() === 'test' && !Settings::allowTestKeys())) {
+            return null;
+        }
+        $facts = InvoiceService::facts($invoiceId);
+        if (InvoiceService::eligibility($facts) !== Eligibility::OK) {
+            return null;
+        }
+        $token = TokenService::tokenFor($invoiceId, $facts['userId']);
+        return $token !== null ? Urls::pay($token) : null;
     }
 
     public static function emailTplMergeFields(array $vars): array

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.1] - Development Preview
+
+Tested against a stand-in for WHMCS; not yet run in a WHMCS install.
+
+### Changed
+- Billing due date for WordPress sites: `pay_url` is now the Quick Pay guest link of the oldest unpaid invoice, the same link as in emails. When Quick Pay is off or has no link for that invoice, it is the client-area invoice page as before.
+
 ## [0.6.0] - Development Preview
 
 Tested against stand-ins for WHMCS and GitHub; not yet run in a WHMCS install.

@@ -94,7 +94,7 @@ final class Endpoint
         $out['billing_cycle'] = $cycle === '' ? null : $cycle;
         $invoiceId = Services::oldestUnpaidInvoice($service);
         $out['unpaid_invoice'] = $invoiceId > 0;
-        $out['pay_url'] = $invoiceId > 0 ? Urls::invoice($invoiceId) : null;
+        $out['pay_url'] = $invoiceId > 0 ? Urls::payInvoice($invoiceId) : null;
         return $out;
     }
 
