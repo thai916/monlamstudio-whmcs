@@ -12,7 +12,7 @@ require_once MDBS_WHMCS_ROOT . '/init.php';
 require_once MDBS_WHMCS_ROOT . '/includes/gatewayfunctions.php';
 require_once MDBS_WHMCS_ROOT . '/includes/invoicefunctions.php';
 ob_end_clean();
-require_once MDBS_WHMCS_ROOT . '/modules/addons/monlam_whmcssuite/core/bootstrap.php';
+require_once MDBS_WHMCS_ROOT . '/modules/addons/monlam_studio_whmcs/core/bootstrap.php';
 MonlamWhmcsSuite\Core\Features::load('pause_reminders');
 MonlamWhmcsSuite\Core\Features::load('quick_pay');
 require_once dirname(__DIR__, 2) . '/quick_pay/unit/harness.php';

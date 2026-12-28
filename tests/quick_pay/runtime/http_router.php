@@ -7,7 +7,7 @@
  */
 
 $path = (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
-if (!preg_match('#^/modules/addons/monlam_whmcssuite/(pay|webhook)\.php$#', $path, $m)) {
+if (!preg_match('#^/modules/addons/monlam_studio_whmcs/(pay|webhook)\.php$#', $path, $m)) {
     return false;
 }
 $root = getenv('MDQP_WHMCS_ROOT') ?: 'D:/Laragon/www/whmcs8';
@@ -16,7 +16,7 @@ define('MDBS_TESTING', true);
 $lvl = ob_get_level();
 ob_start(); // WHMCS boot noise (deprecations under E_ALL) must not leak into the response
 require_once $root . '/init.php';
-require_once $root . '/modules/addons/monlam_whmcssuite/core/bootstrap.php';
+require_once $root . '/modules/addons/monlam_studio_whmcs/core/bootstrap.php';
 MonlamWhmcsSuite\Core\Features::load('quick_pay');
 require_once __DIR__ . '/doubles.php';
 while (ob_get_level() > $lvl) {
@@ -33,5 +33,5 @@ $rzp->unreachable = (int) ($cfg['unreachable'] ?? 0);
 MonlamWhmcsSuite\QuickPay\Services::override('gatewayConfig', $gw);
 MonlamWhmcsSuite\QuickPay\Services::override('transport', $rzp);
 
-require $root . '/modules/addons/monlam_whmcssuite/' . $m[1] . '.php';
+require $root . '/modules/addons/monlam_studio_whmcs/' . $m[1] . '.php';
 return true;

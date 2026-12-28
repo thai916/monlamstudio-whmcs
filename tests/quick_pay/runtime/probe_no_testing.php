@@ -2,7 +2,7 @@
 /** Proves the test seam is closed in a normal (production-like) process: MDBS_TESTING is NOT defined here. */
 chdir(getenv('MDQP_WHMCS_ROOT') ?: 'D:/Laragon/www/whmcs8');
 require_once 'init.php';
-require_once 'modules/addons/monlam_whmcssuite/core/bootstrap.php';
+require_once 'modules/addons/monlam_studio_whmcs/core/bootstrap.php';
 MonlamWhmcsSuite\Core\Features::load('quick_pay');
 try {
     MonlamWhmcsSuite\QuickPay\Services::override('transport', new class implements MonlamWhmcsSuite\QuickPay\Transport {

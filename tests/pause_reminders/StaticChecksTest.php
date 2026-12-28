@@ -231,9 +231,9 @@ class StaticChecksTest extends TestCase
 
     public function testModuleMetadata()
     {
-        // Monlam WHMCS Suite: the feature is shipped inside the suite, so there is no per-feature whmcs.json.
+        // Monlam Studio WHMCS: the feature is shipped inside the suite, so there is no per-feature whmcs.json.
         $this->assertSame('0.1', \MonlamWhmcsSuite\PauseReminders\Support::VERSION);
-        $this->assertSame('monlam_whmcssuite', \MonlamWhmcsSuite\PauseReminders\Support::MODULE);
+        $this->assertSame('monlam_studio_whmcs', \MonlamWhmcsSuite\PauseReminders\Support::MODULE);
         $this->assertSame('pause_reminders', \MonlamWhmcsSuite\PauseReminders\Support::FEATURE);
         $this->assertFalse(file_exists(MD_MODULE_DIR . '/whmcs.json'));
     }

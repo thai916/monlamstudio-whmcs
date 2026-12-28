@@ -10,7 +10,7 @@ use MonlamWhmcsSuite\PauseReminders\Container;
 use MonlamWhmcsSuite\QuickPay\Services;
 use WHMCS\Database\Capsule;
 
-if (\WHMCS\Config\Setting::getValue('AddonModulesHooks') !== 'monlam_whmcssuite') {
+if (\WHMCS\Config\Setting::getValue('AddonModulesHooks') !== 'monlam_studio_whmcs') {
     fwrite(STDERR, "Suite not activated before boot\n");
     exit(2);
 }
@@ -68,7 +68,7 @@ t('an aborted reminder skips Quick Pay work entirely (no URL computed for an ema
     ok(!empty($r['abortsend']) && !isset($r['md_payment_url']));
 });
 t('each WHMCS hook is registered exactly once by the suite (no duplicate processing)', function () {
-    $src = file_get_contents(MDBS_WHMCS_ROOT . '/modules/addons/monlam_whmcssuite/hooks.php');
+    $src = file_get_contents(MDBS_WHMCS_ROOT . '/modules/addons/monlam_studio_whmcs/hooks.php');
     preg_match_all("/add_hook\('([A-Za-z]+)'/", $src, $m);
     eq(count($m[1]), count(array_unique($m[1])), 'duplicate registration in hooks.php');
     foreach (['EmailPreSend', 'EmailTplMergeFields', 'InvoicePaid', 'InvoiceCancelled', 'InvoiceChangeGateway', 'UpdateInvoiceTotal', 'DailyCronJob', 'AfterCronJob', 'AdminInvoicesControlsOutput'] as $h) {
@@ -293,10 +293,10 @@ t('a stale cron heartbeat with open obligations is reported; a fresh one is not'
     // (render() itself needs a logged-in role; the overview builder is exercised directly)
     $m = new ReflectionMethod(MonlamWhmcsSuite\Core\AdminRouter::class, 'overview');
     $m->setAccessible(true);
-    $stale = (string) $m->invoke(null, 'addonmodules.php?module=monlam_whmcssuite');
+    $stale = (string) $m->invoke(null, 'addonmodules.php?module=monlam_studio_whmcs');
     ok(strpos($stale, 'daily cron has not run') !== false, 'stale heartbeat warning');
     Kv::set('heartbeat', date('Y-m-d H:i:s'));
-    $fresh = (string) $m->invoke(null, 'addonmodules.php?module=monlam_whmcssuite');
+    $fresh = (string) $m->invoke(null, 'addonmodules.php?module=monlam_studio_whmcs');
     ok(strpos($fresh, 'daily cron has not run') === false);
     ok(strpos($fresh, '>1<') !== false || strpos($fresh, '1</td>') !== false, 'live link counted');
 });

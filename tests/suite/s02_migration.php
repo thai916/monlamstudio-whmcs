@@ -13,7 +13,7 @@ use MonlamWhmcsSuite\QuickPay\Secrets;
 use MonlamWhmcsSuite\QuickPay\TokenService;
 use WHMCS\Database\Capsule;
 
-if (\WHMCS\Config\Setting::getValue('AddonModulesHooks') !== 'monlam_whmcssuite') {
+if (\WHMCS\Config\Setting::getValue('AddonModulesHooks') !== 'monlam_studio_whmcs') {
     fwrite(STDERR, "Suite not activated before boot\n");
     exit(2);
 }
@@ -179,7 +179,7 @@ t('a retired (stub) copy that is still registered in WHMCS is NOT a conflict; de
     }
 });
 t('a stale WHMCS hook cache that still lists the retired addon causes NO duplicate processing (one EmailPreSend result source)', function () use ($tmp, $legacyDir, $inv2) {
-    // child process boots WHMCS with AddonModulesHooks = "md_quickpay,monlam_whmcssuite" while the retired stub is in place
+    // child process boots WHMCS with AddonModulesHooks = "md_quickpay,monlam_studio_whmcs" while the retired stub is in place
     $liveLegacy = 'D:/Laragon/www/whmcs8/modules/addons/md_quickpay';
     ok(strpos(file_get_contents($liveLegacy . '/hooks.php'), 'MDBS_RETIRED') !== false, 'the local legacy copy is retired');
     $old = \WHMCS\Config\Setting::getValue('AddonModulesHooks');
@@ -188,7 +188,7 @@ t('a stale WHMCS hook cache that still lists the retired addon causes NO duplica
         . '$n = 0; foreach ((array) run_hook("EmailPreSend", ["messagename" => "Invoice Created", "relid" => ' . (int) $inv2 . ', "mergefields" => []]) as $r) { if (is_array($r) && array_key_exists("md_payment_url", $r)) { $n++; } }'
         . 'echo "responders=$n hooksSetting=" . \WHMCS\Config\Setting::getValue("AddonModulesHooks");');
     try {
-        \WHMCS\Config\Setting::setValue('AddonModulesHooks', 'md_quickpay,monlam_whmcssuite');
+        \WHMCS\Config\Setting::setValue('AddonModulesHooks', 'md_quickpay,monlam_studio_whmcs');
         $out = shell_exec(escapeshellarg(getenv('MDQP_PHP') ?: PHP_BINARY) . ' -c ' . escapeshellarg((string) getenv('MDQP_INI')) . ' ' . escapeshellarg($script) . ' 2>&1');
     } finally {
         \WHMCS\Config\Setting::setValue('AddonModulesHooks', $old);
@@ -246,5 +246,5 @@ Fx::resetModuleData();
 Fixtures::resetModuleData();
 Kv::set('state:pause_reminders', 'disabled');
 Kv::set('state:quick_pay', 'disabled');
-Capsule::table('tbladdonmodules')->where('module', 'monlam_whmcssuite')->where('setting', 'enable_hosting_protection')->update(['value' => '']);
+Capsule::table('tbladdonmodules')->where('module', 'monlam_studio_whmcs')->where('setting', 'enable_hosting_protection')->update(['value' => '']);
 finish();

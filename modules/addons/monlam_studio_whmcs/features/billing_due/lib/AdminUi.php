@@ -1,0 +1,248 @@
+<?php
+/**
+ * Monlam Studio WHMCS (Billing due date for WordPress sites) - admin page and service-page fields
+ *
+ * Copyright (C) 2026 Yak Brains
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+namespace MonlamWhmcsSuite\BillingDue;
+
+use MonlamWhmcsSuite\Core\Access;
+use WHMCS\Database\Capsule;
+
+if (!defined('WHMCS')) {
+    die('This file cannot be accessed directly');
+}
+
+final class AdminUi
+{
+    const PERMISSION = 'Configure Addon Modules';
+    const PER_PAGE = 50;
+
+    private static function e($v): string
+    {
+        return htmlspecialchars((string) $v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    }
+
+    private static function alert(string $level, string $text): string
+    {
+        return '<div class="alert alert-' . self::e($level) . '">' . self::e($text) . '</div>';
+    }
+
+    private static function hidden(array $fields): string
+    {
+        $h = '';
+        foreach ($fields as $name => $value) {
+            $h .= '<input type="hidden" name="' . self::e($name) . '" value="' . self::e($value) . '">';
+        }
+        return $h;
+    }
+
+    private static function csrf(): string
+    {
+        return function_exists('generate_token') ? (string) generate_token('plain') : '';
+    }
+
+    /** @param string|null $selected null = the "use global default" choice; pass $withDefault to offer it */
+    private static function modeSelect(string $name, ?string $selected, bool $withDefault, bool $enabled = true): string
+    {
+        $options = $withDefault ? ['' => 'Global default (' . Contract::MODES[Modes::globalDefault()] . ')'] : [];
+        $h = '<select name="' . self::e($name) . '" class="form-control input-sm select-inline" style="width:auto;display:inline-block"' . ($enabled ? '' : ' disabled') . '>';
+        foreach ($options + Contract::MODES as $value => $label) {
+            $h .= '<option value="' . self::e($value) . '"' . ((string) $value === (string) $selected ? ' selected' : '') . '>' . self::e($label) . '</option>';
+        }
+        return $h . '</select>';
+    }
+
+    private static function copyButton(string $value): string
+    {
+        return '<button type="button" class="btn btn-default btn-sm" data-monlam-copy="' . self::e($value) . '" onclick="monlamCopy(this)">Copy</button>';
+    }
+
+    private static function copyScript(): string
+    {
+        return <<<'JS'
+<script>function monlamCopy(b){var v=b.getAttribute("data-monlam-copy"),t=b.textContent;
+function done(ok){b.textContent=ok?"Copied":"Copy failed";setTimeout(function(){b.textContent=t;},1500);}
+function old(){var a=document.createElement("textarea"),ok=false;a.value=v;a.style.position="fixed";a.style.opacity="0";document.body.appendChild(a);a.select();
+try{ok=document.execCommand("copy");}catch(e){}document.body.removeChild(a);done(ok);}
+if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(v).then(function(){done(true);},old);}else{old();}}</script>
+JS;
+    }
+
+    // ---- changes (used by the admin page and the service page) --------------------------------------------------
+
+    /** @param string $mode '' = follow the global default */
+    public static function changeMode(int $serviceId, string $mode): bool
+    {
+        if (($mode !== '' && !Contract::isMode($mode)) || !Capsule::table('tblhosting')->where('id', $serviceId)->exists()) {
+            return false;
+        }
+        $new = $mode === '' ? null : $mode;
+        if (SiteKeys::ensure($serviceId)->mode !== $new) {
+            SiteKeys::setMode($serviceId, $new);
+            Log::activity('display mode of service #' . $serviceId . ' set to ' . ($new === null ? 'global default' : $new) . ' by admin #' . Access::adminId());
+        }
+        return true;
+    }
+
+    /** @return array [level, message] */
+    private static function perform(array $in): array
+    {
+        try {
+            $tokenOk = function_exists('check_token') && check_token('WHMCS.admin.default');
+        } catch (\Throwable $e) {
+            $tokenOk = false;
+        }
+        if (!$tokenOk) {
+            return ['danger', 'Security token invalid or expired. Reload the page and try again.'];
+        }
+        if (!Access::can(self::PERMISSION)) {
+            return ['danger', 'You need the role permission "' . self::PERMISSION . '" to change this.'];
+        }
+        $mode = is_string($in['mode'] ?? null) ? $in['mode'] : '-';
+        $serviceId = (int) ($in['service'] ?? 0);
+        switch ((string) $in['monlam_billing_action']) {
+            case 'set_default':
+                if (!Contract::isMode($mode)) {
+                    return ['danger', 'Unknown display setting.'];
+                }
+                Modes::setGlobalDefault($mode);
+                Log::activity('global default set to ' . $mode . ' by admin #' . Access::adminId());
+                return ['success', 'Global default saved.'];
+            case 'set_mode':
+                return self::changeMode($serviceId, $mode) ? ['success', 'Display setting of service #' . $serviceId . ' saved.'] : ['danger', 'Unknown service or display setting.'];
+            case 'regenerate':
+                if (!Capsule::table('tblhosting')->where('id', $serviceId)->exists()) {
+                    return ['danger', 'Unknown service.'];
+                }
+                SiteKeys::regenerate($serviceId);
+                Log::activity('site key of service #' . $serviceId . ' regenerated by admin #' . Access::adminId());
+                return ['success', 'New site key created for service #' . $serviceId . '. The old key no longer works: copy the new one into the WordPress plugin.'];
+        }
+        return ['danger', 'Unknown action.'];
+    }
+
+    // ---- addon page ---------------------------------------------------------------------------------------------
+
+    public static function render(string $base): string
+    {
+        $out = '';
+        if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['monlam_billing_action'])) {
+            list($level, $message) = self::perform($_POST);
+            $out .= self::alert($level, $message);
+        }
+        $endpoint = Urls::endpoint();
+        $out .= '<p>Shows a client\'s next billing due date inside their WordPress dashboard, through the Monlam Studio WordPress plugin.</p>'
+            . '<table class="table"><tbody><tr><td style="width:220px"><strong>Endpoint URL</strong><br><span class="text-muted small">Copy into the WordPress plugin</span></td><td><code>'
+            . self::e($endpoint) . '</code> ' . self::copyButton($endpoint)
+            . (stripos($endpoint, 'https://') === 0 ? '' : ' <span class="label label-warning">The WHMCS System URL is not HTTPS</span>') . '</td></tr>'
+            . '<tr><td><strong>Global default</strong><br><span class="text-muted small">Used by services without their own setting</span></td><td><form method="post" class="form-inline">'
+            . self::hidden(['token' => self::csrf(), 'monlam_billing_action' => 'set_default']) . self::modeSelect('mode', Modes::globalDefault(), false)
+            . ' <button type="submit" class="btn btn-primary btn-sm">Save</button></form></td></tr></tbody></table>';
+        return $out . self::serviceList($base) . self::copyScript();
+    }
+
+    private static function serviceList(string $base): string
+    {
+        $search = is_string($_GET['q'] ?? null) ? trim($_GET['q']) : '';
+        $only = (int) ($_GET['service'] ?? 0);
+        $query = Capsule::table('tblhosting')->leftJoin('tblproducts', 'tblproducts.id', '=', 'tblhosting.packageid');
+        if ($only > 0) {
+            $query->where('tblhosting.id', $only);
+        } else {
+            $query->whereIn('tblhosting.domainstatus', Services::STATUSES)->where('tblhosting.domain', '<>', '');
+            if ($search !== '') {
+                $query->where('tblhosting.domain', 'like', '%' . addcslashes($search, '%_\\') . '%');
+            }
+        }
+        $total = $query->count();
+        $pages = max(1, (int) ceil($total / self::PER_PAGE));
+        $page = min($pages, max(1, (int) ($_GET['page'] ?? 1)));
+        $rows = $query->orderBy('tblhosting.domain')->orderBy('tblhosting.id')->offset(($page - 1) * self::PER_PAGE)->limit(self::PER_PAGE)
+            ->get(['tblhosting.id', 'tblhosting.userid', 'tblhosting.domain', 'tblhosting.domainstatus', 'tblproducts.name']);
+
+        $link = $base . '&feature=billing_due';
+        $h = '<h4>Hosting services</h4>';
+        if ($only > 0) {
+            $h .= '<p>Showing one service. <a href="' . self::e($link) . '">Show all</a></p>';
+        } else {
+            $h .= '<form method="get" class="form-inline" style="margin-bottom:10px">' . self::hidden(['module' => Access::MODULE, 'feature' => 'billing_due'])
+                . '<input type="text" name="q" class="form-control input-sm" placeholder="Search domain" value="' . self::e($search) . '"> '
+                . '<button type="submit" class="btn btn-default btn-sm">Search</button> <span class="text-muted small">Active and Suspended services that have a domain: ' . (int) $total . '</span></form>';
+        }
+        $h .= '<table class="table table-striped"><thead><tr><th>Domain</th><th>Show due date</th><th>Site key</th><th>Last seen</th></tr></thead><tbody>';
+        foreach ($rows as $service) {
+            $id = (int) $service->id;
+            $row = SiteKeys::ensure($id);
+            $h .= '<tr><td><a href="' . self::e(Access::adminUrl('clientsservices.php?userid=' . (int) $service->userid . '&id=' . $id)) . '">'
+                . self::e($service->domain !== '' ? $service->domain : '(no domain)') . '</a><br><span class="text-muted small">#' . $id . ' ' . self::e($service->name) . ', ' . self::e($service->domainstatus) . '</span></td>'
+                . '<td><form method="post" class="form-inline">' . self::hidden(['token' => self::csrf(), 'monlam_billing_action' => 'set_mode', 'service' => $id])
+                . self::modeSelect('mode', $row->mode, true) . ' <button type="submit" class="btn btn-default btn-sm">Save</button></form></td>'
+                . '<td style="white-space:nowrap">' . self::keyCell($row) . ' <form method="post" style="display:inline" onsubmit="return confirm(\'' . self::regenerateWarning() . '\')">'
+                . self::hidden(['token' => self::csrf(), 'monlam_billing_action' => 'regenerate', 'service' => $id]) . '<button type="submit" class="btn btn-warning btn-sm">Regenerate</button></form></td>'
+                . '<td>' . self::lastSeen($row) . '</td></tr>';
+        }
+        if ($total === 0) {
+            $h .= '<tr><td colspan="4" class="text-muted">No services found.</td></tr>';
+        }
+        $h .= '</tbody></table>';
+        if ($pages > 1) {
+            $h .= '<p>';
+            foreach (['Previous' => $page - 1, 'Next' => $page + 1] as $label => $target) {
+                if ($target >= 1 && $target <= $pages) {
+                    $h .= '<a class="btn btn-default btn-sm" href="' . self::e($link . '&q=' . rawurlencode($search) . '&page=' . $target) . '">' . $label . '</a> ';
+                }
+            }
+            $h .= 'Page ' . $page . ' of ' . $pages . '</p>';
+        }
+        return $h;
+    }
+
+    private static function regenerateWarning(): string
+    {
+        return 'Create a new key? The WordPress site stops receiving its due date until the new key is entered there.';
+    }
+
+    private static function keyCell(\stdClass $row): string
+    {
+        $key = SiteKeys::plain($row);
+        if ($key === '') {
+            return '<span class="label label-danger">unreadable, regenerate it</span>';
+        }
+        return '<code>' . str_repeat('&bull;', 8) . self::e(substr($key, -4)) . '</code> ' . self::copyButton($key);
+    }
+
+    private static function lastSeen(\stdClass $row): string
+    {
+        return $row->last_seen_at ? self::e($row->last_seen_at) : '<span class="text-muted">never</span>';
+    }
+
+    // ---- service page -------------------------------------------------------------------------------------------
+
+    /** @return array label => HTML, placed by WHMCS inside its own service form (so no nested <form> here) */
+    public static function serviceFields(int $serviceId): array
+    {
+        $row = SiteKeys::ensure($serviceId);
+        $key = SiteKeys::plain($row);
+        $canChange = Access::can(self::PERMISSION);
+        $action = Access::adminUrl('addonmodules.php?module=' . Access::MODULE . '&feature=billing_due&service=' . $serviceId);
+        $regenerate = '';
+        if ($canChange) {
+            $regenerate = ' <button type="button" class="btn btn-warning btn-sm" data-action="' . self::e($action) . '" data-token="' . self::e(self::csrf()) . '" data-service="' . $serviceId
+                . '" onclick="monlamRegenerate(this)">Regenerate</button>';
+        }
+        $script = self::copyScript() . '<script>function monlamRegenerate(b){if(!confirm("' . self::regenerateWarning() . '")){return;}'
+            . 'var f=document.createElement("form"),d={token:b.getAttribute("data-token"),monlam_billing_action:"regenerate",service:b.getAttribute("data-service")};'
+            . 'f.method="post";f.action=b.getAttribute("data-action");for(var k in d){var i=document.createElement("input");i.type="hidden";i.name=k;i.value=d[k];f.appendChild(i);}'
+            . 'document.body.appendChild(f);f.submit();}</script>';
+        return [
+            'WordPress due date' => ($canChange ? self::hidden(['monlam_billing_service' => $serviceId]) : '') . self::modeSelect('monlam_billing_mode', $row->mode, true, $canChange)
+                . ' <span class="text-muted small">Last seen: ' . self::lastSeen($row) . '</span>',
+            'WordPress site key' => ($key === '' ? '<span class="label label-danger">unreadable, regenerate it</span>'
+                : '<input type="text" readonly class="form-control input-sm input-inline" style="width:60%;display:inline-block;font-family:monospace" value="' . self::e($key) . '" onclick="this.select()"> ' . self::copyButton($key))
+                . $regenerate . $script,
+        ];
+    }
+}

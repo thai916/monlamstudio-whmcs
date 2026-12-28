@@ -101,14 +101,14 @@ final class Fixtures
     public static function activateAddon(): array
     {
         $a = new \WHMCS\Module\Addon();
-        $a->load('monlam_whmcssuite');
+        $a->load('monlam_studio_whmcs');
         $res = $a->call('activate');
         if (($res['status'] ?? '') === 'success') {
-            if (!Capsule::table('tbladdonmodules')->where('module', 'monlam_whmcssuite')->where('setting', 'version')->exists()) {
+            if (!Capsule::table('tbladdonmodules')->where('module', 'monlam_studio_whmcs')->where('setting', 'version')->exists()) {
                 $a->activate();                       // WHMCS persistence: once, like the real admin action
             }
-            \WHMCS\Config\Setting::setValue('ActiveAddonModules', 'monlam_whmcssuite');
-            \WHMCS\Config\Setting::setValue('AddonModulesHooks', 'monlam_whmcssuite');
+            \WHMCS\Config\Setting::setValue('ActiveAddonModules', 'monlam_studio_whmcs');
+            \WHMCS\Config\Setting::setValue('AddonModulesHooks', 'monlam_studio_whmcs');
         }
         \MonlamWhmcsSuite\QuickPay\Settings::flush();
         return (array) $res;
@@ -118,10 +118,10 @@ final class Fixtures
     public static function deactivateAddon(): array
     {
         $a = new \WHMCS\Module\Addon();
-        $a->load('monlam_whmcssuite');
+        $a->load('monlam_studio_whmcs');
         $res = $a->call('deactivate');
         if (($res['status'] ?? '') === 'success') {
-            Capsule::table('tbladdonmodules')->where('module', 'monlam_whmcssuite')->delete();
+            Capsule::table('tbladdonmodules')->where('module', 'monlam_studio_whmcs')->delete();
             \WHMCS\Config\Setting::setValue('ActiveAddonModules', '');
             \WHMCS\Config\Setting::setValue('AddonModulesHooks', '');
         }
@@ -139,15 +139,15 @@ final class Fixtures
 
     public static function setSetting(string $name, string $value): void
     {
-        if ($name === 'enabled') { // Monlam WHMCS Suite: the on/off switch is the feature state, not an addon field
+        if ($name === 'enabled') { // Monlam Studio WHMCS: the on/off switch is the feature state, not an addon field
             \MonlamWhmcsSuite\Core\Kv::set('state:quick_pay', $value === 'on' ? 'enabled' : 'disabled');
             return;
         }
-        $exists = Capsule::table('tbladdonmodules')->where('module', 'monlam_whmcssuite')->where('setting', $name)->exists();
+        $exists = Capsule::table('tbladdonmodules')->where('module', 'monlam_studio_whmcs')->where('setting', $name)->exists();
         if ($exists) {
-            Capsule::table('tbladdonmodules')->where('module', 'monlam_whmcssuite')->where('setting', $name)->update(['value' => $value]);
+            Capsule::table('tbladdonmodules')->where('module', 'monlam_studio_whmcs')->where('setting', $name)->update(['value' => $value]);
         } else {
-            Capsule::table('tbladdonmodules')->insert(['module' => 'monlam_whmcssuite', 'setting' => $name, 'value' => $value]);
+            Capsule::table('tbladdonmodules')->insert(['module' => 'monlam_studio_whmcs', 'setting' => $name, 'value' => $value]);
         }
         \MonlamWhmcsSuite\QuickPay\Settings::flush();
     }

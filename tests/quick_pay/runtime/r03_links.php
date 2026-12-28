@@ -8,7 +8,7 @@ use MonlamWhmcsSuite\QuickPay\Services;
 use MonlamWhmcsSuite\QuickPay\Settings;
 use WHMCS\Database\Capsule;
 
-if (\WHMCS\Config\Setting::getValue('AddonModulesHooks') !== 'monlam_whmcssuite') {
+if (\WHMCS\Config\Setting::getValue('AddonModulesHooks') !== 'monlam_studio_whmcs') {
     fwrite(STDERR, "Addon not activated before boot; run tests/run-runtime.ps1\n");
     exit(2);
 }
@@ -534,6 +534,6 @@ t('every request got the SAME Razorpay URL (or was told to retry), never a secon
 Fixtures::resetModuleData();
 Fixtures::purgeTestClients();
 Fixtures::purgeInrIfWeCreatedIt();
-Capsule::table('tbladdonmodules')->where('module', 'monlam_whmcssuite')->whereNotIn('setting', ['version', 'access'])->delete();
+Capsule::table('tbladdonmodules')->where('module', 'monlam_studio_whmcs')->whereNotIn('setting', ['version', 'access'])->delete();
 Settings::flush();
 finish();
