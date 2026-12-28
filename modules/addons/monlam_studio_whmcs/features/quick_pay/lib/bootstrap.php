@@ -11,7 +11,7 @@ if (!defined('MDBS_QP_LIB')) {
     define('MDBS_QP_LIB', true);
 }
 if (!defined('MONLAM_STUDIO_VERSION')) {
-    define('MONLAM_STUDIO_VERSION', '0.8.0');
+    define('MONLAM_STUDIO_VERSION', '0.8.1');
 }
 
 foreach ([

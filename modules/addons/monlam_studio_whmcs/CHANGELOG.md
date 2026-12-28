@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.1] - Development Preview
+
+Tested against a stand-in for WHMCS; not yet run in a WHMCS install.
+
+### Changed
+- WordPress Due Dates tab: **Products that count** is now a collapsible section at the bottom, with the ticked products first.
+
 ## [0.8.0] - Development Preview
 
 Tested against a stand-in for WHMCS; not yet run in a WHMCS install.
