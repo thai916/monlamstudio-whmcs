@@ -1,6 +1,6 @@
 <?php
 /**
- * Monlam WHMCS Suite - administrator access checks
+ * Monlam Studio WHMCS - administrator access checks
  *
  * Copyright (C) 2026 Yak Brains
  * SPDX-License-Identifier: AGPL-3.0-only

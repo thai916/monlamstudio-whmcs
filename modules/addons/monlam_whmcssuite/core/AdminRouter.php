@@ -1,6 +1,6 @@
 <?php
 /**
- * Monlam WHMCS Suite - unified admin area (Overview, Pause Reminders, Quick Pay, Activity Logs, Settings).
+ * Monlam Studio WHMCS - unified admin area (Overview, Pause Reminders, Quick Pay, WordPress Due Dates, Activity Logs, Settings).
  * Native WHMCS styling only. Every state change is a POST protected by the WHMCS admin token and a
  * server-side permission check; nothing relies on a button being hidden.
  *
@@ -18,7 +18,7 @@ if (!defined('WHMCS')) {
 
 final class AdminRouter
 {
-    const VIEWS = array('overview' => 'Overview', 'pause_reminders' => 'Pause Reminders', 'quick_pay' => 'Quick Pay', 'logs' => 'Activity Logs', 'settings' => 'Settings');
+    const VIEWS = array('overview' => 'Overview', 'pause_reminders' => 'Pause Reminders', 'quick_pay' => 'Quick Pay', 'billing_due' => 'WordPress Due Dates', 'logs' => 'Activity Logs', 'settings' => 'Settings');
 
     private static function e($v): string
     {
@@ -34,10 +34,10 @@ final class AdminRouter
     {
         try {
             if (!Access::addonAccess()) {
-                return self::alert('danger', 'Your administrator role does not have access to Monlam WHMCS Suite (Setup > Addon Modules > Access Control).');
+                return self::alert('danger', 'Your administrator role does not have access to Monlam Studio WHMCS (Setup > Addon Modules > Access Control).');
             }
             if (!Kv::tableExists()) {
-                return self::alert('danger', 'Monlam WHMCS Suite tables are missing. Deactivate and activate the addon again (data is preserved).');
+                return self::alert('danger', 'Monlam Studio WHMCS tables are missing. Deactivate and activate the addon again (data is preserved).');
             }
             $base = isset($vars['modulelink']) ? (string) $vars['modulelink'] : 'addonmodules.php?module=monlam_whmcssuite';
             $view = isset($_GET['feature']) ? (string) $_GET['feature'] : 'overview';
@@ -56,6 +56,9 @@ final class AdminRouter
                 case 'quick_pay':
                     $body = self::quickPay($vars, $base);
                     break;
+                case 'billing_due':
+                    $body = self::billingDue($base);
+                    break;
                 case 'logs':
                     $body = self::logs();
                     break;
@@ -65,11 +68,11 @@ final class AdminRouter
                 default:
                     $body = self::overview($base);
             }
-            return $nav . $body . '<p class="text-muted small" style="margin-top:20px">Monlam WHMCS Suite v' . self::e(MDBS_VERSION)
+            return $nav . $body . '<p class="text-muted small" style="margin-top:20px">Monlam Studio WHMCS v' . self::e(MDBS_VERSION)
                 . ' &middot; Development Preview &middot; Yak Brains &middot; AGPL-3.0-only</p>';
         } catch (\Throwable $e) {
             if (function_exists('logActivity')) {
-                logActivity('Monlam WHMCS Suite: admin page error - ' . substr(get_class($e) . ': ' . $e->getMessage(), 0, 250));
+                logActivity('Monlam Studio WHMCS: admin page error - ' . substr(get_class($e) . ': ' . $e->getMessage(), 0, 250));
             }
             return self::alert('danger', 'An unexpected error occurred; see the System Activity Log.');
         }
@@ -131,6 +134,19 @@ final class AdminRouter
         return $out . $ui::render($vars);
     }
 
+    private static function billingDue(string $base): string
+    {
+        $reason = self::featureBlockReason('billing_due');
+        if ($reason !== null) {
+            return self::alert('danger', $reason);
+        }
+        $out = '';
+        if (Features::state('billing_due') !== 'enabled') {
+            $out .= self::alert('warning', 'This feature is "' . Features::state('billing_due') . '": WordPress sites get the answer "disabled". Enable it on the Settings tab.');
+        }
+        return $out . \MonlamWhmcsSuite\BillingDue\AdminUi::render($base);
+    }
+
     private static function logs(): string
     {
         $h = '<h4>Pause Reminders history (latest 100)</h4>';
@@ -143,9 +159,9 @@ final class AdminRouter
             }
             $h .= '</tbody></table>';
         }
-        $h .= '<h4>Billing Suite / Quick Pay / Pause Reminders entries in the WHMCS Activity Log (latest 100)</h4><table class="table table-condensed"><tbody>';
+        $h .= '<h4>Monlam Studio WHMCS / Quick Pay / Pause Reminders entries in the WHMCS Activity Log (latest 100)</h4><table class="table table-condensed"><tbody>';
         $q = Capsule::table('tblactivitylog')->where(function ($w) {
-            $w->where('description', 'like', 'Monlam WHMCS Suite:%')->orWhere('description', 'like', 'MD Quick Pay:%')->orWhere('description', 'like', 'Quick Pay:%')->orWhere('description', 'like', 'MD Pause Reminders:%');
+            $w->where('description', 'like', 'Monlam Studio WHMCS:%')->orWhere('description', 'like', 'Monlam WHMCS Suite:%')->orWhere('description', 'like', 'MD Quick Pay:%')->orWhere('description', 'like', 'Quick Pay:%')->orWhere('description', 'like', 'MD Pause Reminders:%');
         })->orderBy('id', 'desc')->limit(100)->get();
         foreach ($q as $r) {
             $h .= '<tr><td style="white-space:nowrap">' . self::e($r->date) . '</td><td>' . self::e($r->description) . '</td></tr>';
@@ -226,7 +242,7 @@ final class AdminRouter
             }
         }
         $token = function_exists('generate_token') ? (string) generate_token('plain') : '';
-        $h = $out . '<p>Both features start <strong>disabled</strong> after a clean installation. "Disabled" and "draining" stop <em>new</em> operations only: payment reconciliation, hosting restoration, '
+        $h = $out . '<p>All features start <strong>disabled</strong> after a clean installation. "Disabled" and "draining" stop <em>new</em> operations only: payment reconciliation, hosting restoration, '
             . 'scheduled expiries and cron recovery always continue. "Inactive" is only accepted when no obligations remain.</p>'
             . '<table class="table"><thead><tr><th>Feature</th><th>State</th><th>Change</th></tr></thead><tbody>';
         foreach (Features::ALL as $f) {
@@ -241,7 +257,7 @@ final class AdminRouter
         $h .= '</tbody></table><p>Other options (Razorpay link validity, test-key switches, visitor IP source, hosting protection, extra reminder templates) are the standard fields under '
             . '<a href="configaddonmods.php">Setup &gt; Addon Modules</a>.</p>';
         $h .= '<h4>Legacy standalone addons</h4><table class="table table-condensed"><tbody>';
-        foreach (Features::ALL as $f) {
+        foreach (array_keys(Legacy::MAP) as $f) {
             $c = Legacy::conflict($f);
             $h .= '<tr><td>' . self::e(Legacy::module($f)) . '</td><td>' . ($c === null ? '<span class="label label-success">no conflict</span>' : '<span class="label label-danger">ACTIVE</span> ' . self::e($c)) . '</td></tr>';
         }

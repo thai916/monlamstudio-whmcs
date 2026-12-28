@@ -8,7 +8,7 @@
 
 ## 1. Upload and activate
 1. Upload the ZIP contents so you get `modules/addons/monlam_whmcssuite/` (nothing else is in the archive).
-2. *Setup ▸ Addon Modules ▸ Monlam WHMCS Suite ▸ Activate*. This creates the tables, generates the two Quick Pay secrets (once, never regenerated) and sets **both features to `disabled`**.
+2. *Setup ▸ Addon Modules ▸ Monlam Studio WHMCS ▸ Activate*. This creates the tables, generates the two Quick Pay secrets (once, never regenerated) and sets **all features to `disabled`**.
 3. Under **Access Control** grant your administrator roles access. Roles need the WHMCS permissions *Manage Invoice* (pause/revoke/reconcile) and *Configure Addon Modules* (states, secrets).
 4. Check that the WHMCS cron runs (at least daily; every 5 minutes recommended for Quick Pay).
 
@@ -19,20 +19,23 @@
 | Pause Reminders: additional reminder templates | exact names of extra *invoice*-type templates to treat as reminders |
 | Quick Pay: Razorpay link validity | 7–60 days (default 30). The permanent URL itself never expires. |
 | Quick Pay: allow TEST keys / apply test payments | **staging only**. Leave off in production. |
-| Quick Pay: visitor IP source | `remote_addr` unless behind a trusted proxy/CDN (then pick the header your proxy sets) |
+| Visitor IP source | `remote_addr` unless behind a trusted proxy/CDN (then pick the header your proxy sets) |
 | Quick Pay: allow http:// System URL | development only |
 
 ## 3. Enable the features independently
-*Addons ▸ Monlam WHMCS Suite ▸ Settings*: set each feature to `enabled` when ready. They do not depend on each other.
+*Addons ▸ Monlam Studio WHMCS ▸ Settings*: set each feature to `enabled` when ready. They do not depend on each other.
 
 ### Pause Reminders
-Open an invoice → **Monlam WHMCS Suite** panel → *Configure* → pause, optional note, optional hosting protection. See `PAUSE-REMINDERS-GUIDE.md`. Hosting protection also needs the setting above.
+Open an invoice → **Monlam Studio WHMCS** panel → *Configure* → pause, optional note, optional hosting protection. See `PAUSE-REMINDERS-GUIDE.md`. Hosting protection also needs the setting above.
 
 ### Quick Pay
-1. *Addons ▸ Monlam WHMCS Suite ▸ Quick Pay* shows the **webhook URL** and (via *Reveal*) the **webhook secret**.
+1. *Addons ▸ Monlam Studio WHMCS ▸ Quick Pay* shows the **webhook URL** and (via *Reveal*) the **webhook secret**.
 2. In the Razorpay dashboard create a **separate** webhook (not the official module's) with that URL and secret, events `payment_link.paid`, `payment_link.cancelled`, `payment_link.expired`.
 3. Add the button snippet from `README.md` to your invoice email templates (*Invoice Created*, *Invoice Payment Reminder*, …). Nothing is edited automatically.
 4. Set Quick Pay to `enabled`. The invoice panel now shows the permanent URL (Copy / WhatsApp share). The Razorpay link is created only when the customer presses *Continue to Payment*.
+
+### Billing due date for WordPress sites
+Enable it, open *Addons ▸ Monlam Studio WHMCS ▸ WordPress Due Dates*, and copy the endpoint URL and the service's site key into the WordPress plugin. See `WORDPRESS-DUE-DATE.md`.
 
 ## 4. Payment reconciliation
 Payments are booked only after the Razorpay API confirms status, amount, currency and association. Anything unexpected is kept in the ledger (*Payments needing attention*) — never discarded, never refunded automatically. Details: `QUICKPAY-RECONCILIATION.md`.

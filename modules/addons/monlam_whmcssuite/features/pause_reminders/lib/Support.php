@@ -26,7 +26,7 @@ final class Support
     private static $nowOverride = null;
     private static $newOperationsAllowed = true;
 
-    /** Monlam WHMCS Suite: when the feature is not 'enabled', no new pauses/protections may start (existing ones keep being managed). */
+    /** Monlam Studio WHMCS: when the feature is not 'enabled', no new pauses/protections may start (existing ones keep being managed). */
     public static function setNewOperationsAllowed(bool $allowed)
     {
         self::$newOperationsAllowed = $allowed;

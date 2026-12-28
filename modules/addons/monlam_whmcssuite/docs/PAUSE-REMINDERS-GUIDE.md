@@ -1,4 +1,4 @@
-> Carried over from MD Pause Reminders v0.1 and adapted: the pages now live under *Addons > Monlam WHMCS Suite > Pause Reminders*. A feature that is not `enabled` (Settings page) refuses new pauses/protections but keeps serving existing ones.
+> Carried over from MD Pause Reminders v0.1 and adapted: the pages now live under *Addons > Monlam Studio WHMCS > Pause Reminders*. A feature that is not `enabled` (Settings page) refuses new pauses/protections but keeps serving existing ones.
 
 # User Guide
 
@@ -69,7 +69,7 @@ The module never overwrites a native override that was changed by an administrat
 
 The WhatsApp addon's built-in "Invoice6DaysLate" and "Invoice15DaysLate" messages don't know about paused invoices. Use the suite's replacements instead:
 
-1. Install the WhatsApp addon (`modules/addons/lknhooknotification`), then open Addons → Monlam WHMCS Suite → Pause Reminders once. The dashboard confirms that the pause-aware notifications are installed. The daily cron re-copies them after an addon update.
+1. Install the WhatsApp addon (`modules/addons/lknhooknotification`), then open Addons → Monlam Studio WHMCS → Pause Reminders once. The dashboard confirms that the pause-aware notifications are installed. The daily cron re-copies them after an addon update.
 2. In the WhatsApp addon, create templates for **MonlamInvoice6DaysLate** and **MonlamInvoice15DaysLate**, and leave Invoice6DaysLate and Invoice15DaysLate off.
 3. Optional template parameters: `invoice_url` (client-area invoice page) and `md_payment_url` (the Quick Pay guest payment link).
 

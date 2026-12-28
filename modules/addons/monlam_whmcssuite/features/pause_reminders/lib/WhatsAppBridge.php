@@ -215,7 +215,7 @@ final class WhatsAppBridge
     {
         $status = self::syncAdapter(dirname(__DIR__, 4));
         if ($status !== 'absent' && $status !== 'current' && function_exists('logActivity')) {
-            logActivity('Monlam WHMCS Suite: WhatsApp pause-aware notifications ' . $status
+            logActivity('Monlam Studio WHMCS: WhatsApp pause-aware notifications ' . $status
                 . ($status === 'error' ? ' (could not write to modules/addons/' . self::ADDON . '/src/Notifications/Custom)' : ''));
         }
         return $status;

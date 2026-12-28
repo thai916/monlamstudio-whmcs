@@ -1,6 +1,6 @@
 <?php
 /**
- * Monlam WHMCS Suite - hook registrations (loaded by WHMCS for the activated addon).
+ * Monlam Studio WHMCS - hook registrations (loaded by WHMCS for the activated addon).
  * Each WHMCS hook is registered exactly once here and dispatched to the features in isolation.
  *
  * Copyright (C) 2026 Yak Brains
@@ -59,4 +59,10 @@ add_hook('AdminInvoicesControlsOutput', 1, function ($vars) {
 });
 add_hook('AdminAreaFooterOutput', 1, function ($vars) {
     return Hooks::adminFooter($vars);
+});
+add_hook('AdminClientServicesTabFields', 1, function ($vars) {
+    return Hooks::adminServiceFields($vars);
+});
+add_hook('AdminClientServicesTabFieldsSave', 1, function ($vars) {
+    Hooks::adminServiceSave($vars);
 });

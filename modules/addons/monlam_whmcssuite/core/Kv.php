@@ -1,6 +1,6 @@
 <?php
 /**
- * Monlam WHMCS Suite - small key/value table (feature states, schema versions, heartbeat)
+ * Monlam Studio WHMCS - small key/value table (feature states, schema versions, heartbeat)
  *
  * Copyright (C) 2026 Yak Brains
  * SPDX-License-Identifier: AGPL-3.0-only

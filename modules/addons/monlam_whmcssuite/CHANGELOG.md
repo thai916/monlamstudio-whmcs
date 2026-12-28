@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.4.0] - Development Preview
+
+Tested against a stand-in for WHMCS (real MariaDB and HTTP); not yet run in a WHMCS install.
+
+### Changed
+- Displayed name is now **Monlam Studio WHMCS**. The folder and internal name stay `monlam_whmcssuite`, because WHMCS ties activation, settings, access roles and the public URLs to it.
+- The "Visitor IP source" addon field now also applies to the new endpoint.
+
+### Added
+- **Billing due date for WordPress sites** (disabled until enabled under Settings): a signed endpoint `billing.php` for the Monlam Studio WordPress plugin, a site key per hosting service, and a display setting (Off, Always, 1 month or 2 months before the due date) with a global default and a per-service override. Admin tab "WordPress Due Dates" and two fields on the admin service page. New tables `mod_monlam_sitekeys` and `mod_monlam_billing_hits`. See docs/WORDPRESS-DUE-DATE.md.
+
 ## [0.3.5] - Development Preview
 
 Unit-tested, and checked against the WhatsApp addon's own classes; not yet run in a WHMCS install with that addon.

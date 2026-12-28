@@ -2,6 +2,7 @@ CHANGELOG.md
 LICENSE
 NOTICE.md
 README.md
+billing.php
 core/.htaccess
 core/Access.php
 core/AdminRouter.php
@@ -29,7 +30,18 @@ docs/QUICKPAY-SECURITY-DESIGN.md
 docs/SAFE-SHUTDOWN.md
 docs/SECURITY-AUDIT.md
 docs/TEST-RESULTS.md
+docs/WORDPRESS-DUE-DATE.md
 docs/index.php
+features/billing_due/.htaccess
+features/billing_due/index.php
+features/billing_due/lib/.htaccess
+features/billing_due/lib/AdminUi.php
+features/billing_due/lib/Contract.php
+features/billing_due/lib/Endpoint.php
+features/billing_due/lib/HookHandlers.php
+features/billing_due/lib/Store.php
+features/billing_due/lib/bootstrap.php
+features/billing_due/lib/index.php
 features/index.php
 features/pause_reminders/assets/css/index.php
 features/pause_reminders/assets/css/pause_reminders.css

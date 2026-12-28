@@ -1,6 +1,6 @@
 <?php
 /**
- * Monlam WHMCS Suite (Quick Pay) - guest payment page. GET shows a confirmation page; POST (CSRF-protected) creates/reuses the Razorpay link.
+ * Monlam Studio WHMCS (Quick Pay) - guest payment page. GET shows a confirmation page; POST (CSRF-protected) creates/reuses the Razorpay link.
  * Refuses to run (503) while Quick Pay is inactive or a standalone legacy addon owns the feature.
  *
  * Copyright (C) 2026 Yak Brains

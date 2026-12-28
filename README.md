@@ -1,4 +1,4 @@
-# Monlam WHMCS Suite
+# Monlam Studio WHMCS
 
 **Invoice, Payment & Billing Automation for WHMCS** — developed by **Yak Brains** for Monlam Designs · AGPL-3.0-only · free and open source
 
@@ -14,12 +14,13 @@
 > Use an isolated staging installation only.
 
 ## Overview
-One WHMCS addon (`monlam_whmcssuite`) containing two independently managed internal features:
+One WHMCS addon (`monlam_whmcssuite`) containing three independently managed internal features:
 
 | Feature | Purpose |
 |---|---|
 | **Pause Reminders** (with **Hosting Protection**) | Pause the automatic payment reminders of individual invoices, resume them with a new due date, and optionally keep the invoice's hosting services from being suspended/terminated by WHMCS automation in the meantime. |
 | **Quick Pay** (with **Payment Reconciliation**) | A permanent, revocable, login-free payment URL for invoice emails that creates a **Razorpay Payment Link** on demand and books the verified payment back into WHMCS. It *complements* the official Razorpay gateway; it is not a gateway and does not modify, fork or replace it. |
+| **Billing due date for WordPress sites** | Lets the Monlam Studio WordPress plugin show a hosting client's next due date in their own dashboard, through one signed endpoint (`billing.php`) with a separate key per hosting service. See [`WORDPRESS-DUE-DATE.md`](modules/addons/monlam_whmcssuite/docs/WORDPRESS-DUE-DATE.md). |
 
 It consolidates two earlier standalone projects (MD Pause Reminders v0.1, MD Quick Pay v0.1.0), which are kept only as historical references.
 
@@ -46,16 +47,16 @@ It consolidates two earlier standalone projects (MD Pause Reminders v0.1, MD Qui
 ## Installation
 1. Build the package with `php tools/build.php` (writes `monlam_whmcssuite<version>.zip`, e.g. `monlam_whmcssuite0.3.2.zip`, plus a checksummed copy in `dist/`). The older v0.1.0 package (identifier `mdbillingsuite_whmcs`) is on the [GitHub releases](../../releases) page; upgrading from it is described in [`docs/MIGRATION.md`](modules/addons/monlam_whmcssuite/docs/MIGRATION.md).
 2. Extract into the WHMCS root so you get **`modules/addons/monlam_whmcssuite/`** (main file `monlam_whmcssuite.php`).
-3. *Setup ▸ Addon Modules ▸ Monlam WHMCS Suite ▸ Activate*. Tables are created and both features start **disabled**.
+3. *Setup ▸ Addon Modules ▸ Monlam Studio WHMCS ▸ Activate*. Tables are created and all features start **disabled**.
 4. Under **Access Control** grant your administrator roles access. Roles need the WHMCS permissions *Manage Invoice* and *Configure Addon Modules* for state changes.
 5. Make sure the WHMCS cron runs. Details: [`docs/INSTALLATION.md`](modules/addons/monlam_whmcssuite/docs/INSTALLATION.md).
 
 ## Configuration
-*Addons ▸ Monlam WHMCS Suite ▸ Settings* switches each feature independently. Addon fields (Setup ▸ Addon Modules ▸ Configure): hosting protection on/off, extra reminder templates, long-pause indicator, Razorpay link validity, allow test keys, apply test payments (staging only), visitor-IP source, allow `http://` (development only).
+*Addons ▸ Monlam Studio WHMCS ▸ Settings* switches each feature independently. Addon fields (Setup ▸ Addon Modules ▸ Configure): hosting protection on/off, extra reminder templates, long-pause indicator, Razorpay link validity, allow test keys, apply test payments (staging only), visitor-IP source, allow `http://` (development only).
 
 ## Quick Pay setup
 1. Install, activate and configure the **official Razorpay gateway** (Quick Pay reuses its key id/secret; they are never stored or modified by this addon).
-2. In *Addons ▸ Monlam WHMCS Suite ▸ Quick Pay* copy the **webhook URL** and reveal the **separate webhook-signing secret** (not the official module's secret).
+2. In *Addons ▸ Monlam Studio WHMCS ▸ Quick Pay* copy the **webhook URL** and reveal the **separate webhook-signing secret** (not the official module's secret).
 3. In Razorpay create a **new webhook**: URL `https://<your-whmcs>/modules/addons/monlam_whmcssuite/webhook.php`, that secret, events **`payment_link.paid`, `payment_link.cancelled`, `payment_link.expired`**. Payment page: `…/modules/addons/monlam_whmcssuite/pay.php?token=…` (URLs are built from your WHMCS System URL; HTTPS required).
 4. Add the button to your invoice email templates (nothing is edited automatically; the merge field name is unchanged):
 ```smarty
@@ -70,7 +71,7 @@ It consolidates two earlier standalone projects (MD Pause Reminders v0.1, MD Qui
 5. Set Quick Pay to **enabled**. Validate in Razorpay **test mode** on staging first (allow test keys + apply test payments, staging only) — see the pre-production checklist. Reconciliation: [`docs/QUICKPAY-RECONCILIATION.md`](modules/addons/monlam_whmcssuite/docs/QUICKPAY-RECONCILIATION.md).
 
 ## Pause Reminders and Hosting Protection
-Open an invoice → *Monlam WHMCS Suite* panel → *Configure*: tick **Pause payment reminders**, add a note, optionally **Do not suspend hosting** (needs the addon field *enable hosting protection*; only *Hosting*-type invoice items of the same client are eligible). Resume from the panel: choose a new due date and when protection is released (on a date, when fully paid, or immediately). Protection is reference-counted; the original setting is restored when the last invoice releases it. A reminder pause never expires by itself — administrators remain responsible for resuming. See [`PAUSE-REMINDERS-GUIDE.md`](modules/addons/monlam_whmcssuite/docs/PAUSE-REMINDERS-GUIDE.md).
+Open an invoice → *Monlam Studio WHMCS* panel → *Configure*: tick **Pause payment reminders**, add a note, optionally **Do not suspend hosting** (needs the addon field *enable hosting protection*; only *Hosting*-type invoice items of the same client are eligible). Resume from the panel: choose a new due date and when protection is released (on a date, when fully paid, or immediately). Protection is reference-counted; the original setting is restored when the last invoice releases it. A reminder pause never expires by itself — administrators remain responsible for resuming. See [`PAUSE-REMINDERS-GUIDE.md`](modules/addons/monlam_whmcssuite/docs/PAUSE-REMINDERS-GUIDE.md).
 
 ## Security and operational safeguards
 CSRF token on every admin POST, server-side permission checks (not only hidden buttons), output escaping, signature-verified webhooks, tokens HMAC-bound to invoice/owner/seed, secrets encrypted with WHMCS and kept in their own table, per-invoice locking, ledger-first booking, failure isolation, and a build that refuses credentials, mocks and unexpected files. These are implemented safeguards verified by the project's own tests — **not** the result of an independent audit.

@@ -1,6 +1,6 @@
 # Pre-production verification checklist
 
-Monlam WHMCS Suite **must not** be called production-ready until every item is done and recorded. **(BLOCKER)** items block release. Do this on a staging copy of the production WHMCS **9.1.2** with the **official Razorpay module** in **test mode**.
+Monlam Studio WHMCS **must not** be called production-ready until every item is done and recorded. **(BLOCKER)** items block release. Do this on a staging copy of the production WHMCS **9.1.2** with the **official Razorpay module** in **test mode**.
 
 ## A. Environment
 - [ ] Same WHMCS (9.1.2), PHP and MySQL/MariaDB as production; `curl`, `openssl`, `json`, `hash` loaded in the **web** PHP; System URL `https://…`; "Allow http:// System URL" **off**.

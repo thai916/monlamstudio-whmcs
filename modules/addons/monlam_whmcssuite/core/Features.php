@@ -1,6 +1,6 @@
 <?php
 /**
- * Monlam WHMCS Suite - feature registry, states and failure isolation
+ * Monlam Studio WHMCS - feature registry, states and failure isolation
  *
  * Copyright (C) 2026 Yak Brains
  * SPDX-License-Identifier: AGPL-3.0-only
@@ -12,7 +12,7 @@ if (!defined('WHMCS')) {
     die('This file cannot be accessed directly');
 }
 /**
- * Two features, independently managed. States:
+ * Three features, independently managed. States:
  *   disabled  - default after a clean install: no NEW operations; existing obligations keep being served.
  *   enabled   - normal operation.
  *   draining  - like disabled, set deliberately while winding a feature down.
@@ -21,9 +21,9 @@ if (!defined('WHMCS')) {
  */
 final class Features
 {
-    const ALL = array('pause_reminders', 'quick_pay');
+    const ALL = array('pause_reminders', 'quick_pay', 'billing_due');
     const STATES = array('disabled', 'enabled', 'draining', 'inactive');
-    const LABELS = array('pause_reminders' => 'Pause Reminders', 'quick_pay' => 'Quick Pay');
+    const LABELS = array('pause_reminders' => 'Pause Reminders', 'quick_pay' => 'Quick Pay', 'billing_due' => 'Billing due date for WordPress sites');
 
     private static $loaded = array();
     private static $failed = array();
@@ -75,6 +75,8 @@ final class Features
             } elseif ($feature === 'pause_reminders') {
                 require_once MDBS_DIR . '/features/pause_reminders/lib/bootstrap.php';
                 \MonlamWhmcsSuite\PauseReminders\Support::setNewOperationsAllowed(self::newOperationsAllowed($feature));
+            } elseif ($feature === 'billing_due') {
+                require_once MDBS_DIR . '/features/billing_due/lib/bootstrap.php';
             } else {
                 return false;
             }
@@ -112,7 +114,7 @@ final class Features
         }
         self::$logged[$key] = true;
         if (function_exists('logActivity')) {
-            logActivity('Monlam WHMCS Suite: ' . (isset(self::LABELS[$feature]) ? self::LABELS[$feature] : $feature) . ' ' . substr($what, 0, 300));
+            logActivity('Monlam Studio WHMCS: ' . (isset(self::LABELS[$feature]) ? self::LABELS[$feature] : $feature) . ' ' . substr($what, 0, 300));
         }
     }
 
@@ -143,7 +145,7 @@ final class Features
         }
         Kv::set('state:' . $feature, $to);
         if (function_exists('logActivity')) {
-            logActivity('Monlam WHMCS Suite: ' . self::LABELS[$feature] . ' state ' . $from . ' -> ' . $to . ($adminId > 0 ? ' by admin #' . $adminId : ''));
+            logActivity('Monlam Studio WHMCS: ' . self::LABELS[$feature] . ' state ' . $from . ' -> ' . $to . ($adminId > 0 ? ' by admin #' . $adminId : ''));
         }
         return array(true, self::LABELS[$feature] . ' is now ' . $to . '.');
     }

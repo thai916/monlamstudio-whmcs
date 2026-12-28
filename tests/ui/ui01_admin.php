@@ -53,20 +53,20 @@ group('Access control (real login)');
 t('anonymous visitor cannot open the addon page (redirected to the login form)', function () use ($ADDON) {
     $u = new Ui();
     $r = $u->get($ADDON);
-    ok(strpos($r['body'], 'Feature') === false && strpos($r['body'], 'Monlam WHMCS Suite v') === false, 'no addon content for anonymous');
+    ok(strpos($r['body'], 'Feature') === false && strpos($r['body'], 'Monlam Studio WHMCS v') === false, 'no addon content for anonymous');
     ok(strpos($r['body'], 'login') !== false || strpos($r['url'], 'login') !== false);
 });
 t('an administrator whose role is not granted the addon sees an access-denied notice, no data', function () use ($login, $ADDON) {
     $u = $login('noaccess');
     $r = $u->get($ADDON);
-    ok(strpos($r['body'], 'Paused invoices') === false && strpos($r['body'], 'Both features start') === false && strpos($r['body'], 'Monlam WHMCS Suite v') === false, 'no addon content for a role without access');
+    ok(strpos($r['body'], 'Paused invoices') === false && strpos($r['body'], 'All features start') === false && strpos($r['body'], 'Monlam Studio WHMCS v') === false, 'no addon content for a role without access');
     $r = $u->post($ADDON . '&feature=settings', ['mdbs_action' => 'set_state', 'feature' => 'quick_pay', 'state' => 'enabled', 'token' => Ui::token($r['body'])]);
-    ok(strpos($r['body'], 'Both features start') === false);
+    ok(strpos($r['body'], 'All features start') === false);
 });
 t('a role with addon access but without "Manage Invoice"/"Configure Addon Modules" can view but every state change is refused server-side', function () use ($login, $ADDON, $state, $inv) {
     $u = $login('limited');
     $r = $u->get($ADDON . '&feature=settings');
-    ok(strpos($r['body'], 'Both features start') !== false, 'can view settings');
+    ok(strpos($r['body'], 'All features start') !== false, 'can view settings');
     $tok = Ui::token($r['body']);
     $r = $u->post($ADDON . '&feature=settings', ['token' => $tok, 'mdbs_action' => 'set_state', 'feature' => 'quick_pay', 'state' => 'enabled']);
     ok(strpos($r['body'], 'do not have permission') !== false, 'permission message');
@@ -111,7 +111,7 @@ t('addon configuration saved through the real Setup > Addon Modules form (Config
 });
 
 group('Invoice administration panel and Pause Reminders (real invoice page)');
-t('the admin invoice page (routed WHMCS 8.13 page) carries ONE Monlam WHMCS Suite panel with reminder status, payment URL, Copy and WhatsApp', function () use ($full, $inv, &$payUrl) {
+t('the admin invoice page (routed WHMCS 8.13 page) carries ONE Monlam Studio WHMCS panel with reminder status, payment URL, Copy and WhatsApp', function () use ($full, $inv, &$payUrl) {
     $r = $full->get('/admin/index.php?rp=/admin/billing/invoice/' . $inv);
     ok(substr_count($r['body'], 'mdbs-invoice-panel') === 1, 'one panel');
     ok(strpos($r['body'], 'Reminders') !== false, 'reminder status');

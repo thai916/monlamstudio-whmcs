@@ -1,6 +1,6 @@
 <?php
 /**
- * Monlam WHMCS Suite - loads the shared core (no Composer, no autoloader magic).
+ * Monlam Studio WHMCS - loads the shared core (no Composer, no autoloader magic).
  * Feature code is loaded lazily and in isolation by Features::load().
  *
  * Copyright (C) 2026 Yak Brains
@@ -12,7 +12,7 @@ if (!defined('WHMCS')) {
 }
 
 if (!defined('MDBS_VERSION')) {
-    define('MDBS_VERSION', '0.3.5');
+    define('MDBS_VERSION', '0.4.0');
 }
 if (!defined('MDBS_DIR')) {
     define('MDBS_DIR', dirname(__DIR__));

@@ -1,6 +1,6 @@
 <?php
 /**
- * Monlam WHMCS Suite - hook handlers: one registration per WHMCS hook, per-feature isolation
+ * Monlam Studio WHMCS - hook handlers: one registration per WHMCS hook, per-feature isolation
  *
  * Copyright (C) 2026 Yak Brains
  * SPDX-License-Identifier: AGPL-3.0-only
@@ -124,6 +124,28 @@ final class Hooks
             $c = self::qp('HookHandlers');
             $c::dailyCron();
         });
+        Features::run('billing_due', function () {
+            \MonlamWhmcsSuite\BillingDue\HookHandlers::dailyCron();
+        });
+    }
+
+    /** Fields on the admin service page; only while the feature is enabled. */
+    public static function adminServiceFields($vars): array
+    {
+        if (!Features::newOperationsAllowed('billing_due')) {
+            return array();
+        }
+        $r = Features::run('billing_due', function () use ($vars) {
+            return \MonlamWhmcsSuite\BillingDue\HookHandlers::serviceFields((array) $vars);
+        }, array());
+        return is_array($r) ? $r : array();
+    }
+
+    public static function adminServiceSave($vars): void
+    {
+        Features::run('billing_due', function () use ($vars) {
+            \MonlamWhmcsSuite\BillingDue\HookHandlers::serviceSave((array) $vars);
+        });
     }
 
     private static $panelShown = false;
@@ -151,7 +173,7 @@ final class Hooks
         }
         self::$panelShown = true;
         $panel = '<div class="mdbs-invoice-panel" style="margin:10px 0 15px;text-align:left">'
-            . '<div style="font-weight:bold;margin-bottom:4px">Monlam WHMCS Suite</div>'
+            . '<div style="font-weight:bold;margin-bottom:4px">Monlam Studio WHMCS</div>'
             . '<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:stretch">' . $pr . $qp . '</div></div>';
         $js = <<<'JS'
 <script>(function(){var h=document.getElementById("mdbs-panel-holder");if(!h){return;}h.removeAttribute("id");

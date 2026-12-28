@@ -1,6 +1,6 @@
 <?php
 /**
- * Monlam WHMCS Suite (Quick Pay) - dedicated Razorpay webhook endpoint (payment_link.* events only).
+ * Monlam Studio WHMCS (Quick Pay) - dedicated Razorpay webhook endpoint (payment_link.* events only).
  * Refuses to run (503) while Quick Pay is inactive or a standalone legacy addon owns the feature.
  *
  * Copyright (C) 2026 Yak Brains

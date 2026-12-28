@@ -1,0 +1,62 @@
+# Billing due date for WordPress sites
+
+The Monlam Studio WordPress plugin asks WHMCS for the next due date of the hosting service it runs on, and shows it in the client's WordPress dashboard. The two sides share **contract v1**, described here. Change it on both sides or not at all.
+
+## Set up
+1. *Addons ▸ Monlam Studio WHMCS ▸ Settings*: set **Billing due date for WordPress sites** to `enabled`.
+2. Open the **WordPress Due Dates** tab. Copy the endpoint URL and the site key of the service into the WordPress plugin.
+3. Choose when the date is shown: set the global default, or a value for one service. Everything is **Off** to begin with. The same setting and key are on the service's own page in WHMCS admin.
+
+**Regenerate** replaces a key at once; the site stops getting an answer until the new key is entered there. Changes need the role permission *Configure Addon Modules*. Keys are encrypted in the database and never appear in the client area.
+
+## Request
+`POST https://<whmcs>/modules/addons/monlam_whmcssuite/billing.php` with a JSON body:
+
+```json
+{"v":1,"domain":"example.org","ts":1767000000,"sig":"<hex>"}
+```
+
+* `domain`: lowercase host without scheme, port, path or leading `www.`; anything else is `bad_request`.
+* `ts`: Unix time as a JSON number, at most 300 seconds away from the WHMCS server's clock.
+* `sig`: lowercase hex HMAC-SHA256 of `<domain>\n<ts>` (one line feed), keyed with the 64-character site key **as text** (do not decode the hex).
+
+## Success (HTTP 200)
+```json
+{"ok":true,"show":true,"mode":"1_month","next_due_date":"2027-01-15","days_until_due":18,"billing_cycle":"Annually","pay_url":"https://…"}
+```
+
+* `show`: always true for `always`; for `1_month` when `days_until_due` ≤ 31; for `2_months` when ≤ 62; otherwise false.
+* `days_until_due` is negative when the date has passed. It counts calendar days in the WHMCS time zone.
+* `next_due_date` and `days_until_due` are null for free and one-time services. With `always`, `show` is still true then.
+* `pay_url`: the oldest unpaid invoice of the service, else the client area's services page; null if the WHMCS System URL is not HTTPS. The client logs in there as usual.
+* With mode `off`, `show` is false and all the other values are null.
+
+## Errors
+`{"ok":false,"error":"…"}`
+
+| Error | HTTP | When |
+|---|---|---|
+| `bad_request` | 400 | not POST, bad JSON, `v` is not 1, a field missing or malformed |
+| `stale_request` | 401 | `ts` is more than 300 seconds off |
+| `disabled` | 403 | the feature is switched off in WHMCS as a whole (a service set to Off answers 200 instead) |
+| `not_found` | 404 | no Active or Suspended service has this domain |
+| `bad_signature` | 401 | the signature does not match the service's key |
+| `rate_limited` | 429 | more than 30 signed requests in a clock hour from one IP address for one service |
+
+If WHMCS itself fails, the answer is HTTP 503 with `disabled`.
+
+The limit is counted per IP address and service together, because many client sites can share one hosting server's address. If two services have the same domain, the key decides which one answers. Refusals are written to the WHMCS Activity Log without the key or signature, at most 30 per address and hour.
+
+## Test with curl
+In a shell with `openssl`:
+
+```sh
+read -rs KEY            # paste the site key, press Enter
+URL='https://<whmcs>/modules/addons/monlam_whmcssuite/billing.php'
+DOMAIN='example.org'
+TS=$(date +%s)
+SIG=$(printf '%s\n%s' "$DOMAIN" "$TS" | openssl dgst -sha256 -hmac "$KEY" | sed 's/^.* //')
+curl -sS -i "$URL" -H 'Content-Type: application/json' -d "{\"v\":1,\"domain\":\"$DOMAIN\",\"ts\":$TS,\"sig\":\"$SIG\"}"
+```
+
+Or use `tools/sign-billing-request.php` from the source repository, which prints the curl command or sends the request.

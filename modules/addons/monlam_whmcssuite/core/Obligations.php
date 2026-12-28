@@ -1,6 +1,6 @@
 <?php
 /**
- * Monlam WHMCS Suite - outstanding financial / hosting obligations per feature
+ * Monlam Studio WHMCS - outstanding financial / hosting obligations per feature
  *
  * Copyright (C) 2026 Yak Brains
  * SPDX-License-Identifier: AGPL-3.0-only
@@ -67,6 +67,9 @@ final class Obligations
     {
         if ($feature === 'quick_pay') {
             return array_sum(self::quickPay());
+        }
+        if ($feature === 'billing_due') {
+            return 0; // read-only feature: nothing to wind down
         }
         $p = self::pauseReminders();
         return $p['unresolved_services'] + $p['open_claims'];

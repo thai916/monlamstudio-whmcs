@@ -1,6 +1,6 @@
 <?php
 /**
- * Monlam WHMCS Suite - pause-aware "invoice overdue" WhatsApp notifications for the LinkNacional
+ * Monlam Studio WHMCS - pause-aware "invoice overdue" WhatsApp notifications for the LinkNacional
  * WhatsApp & Chatwoot addon (lknhooknotification).
  *
  * Installed by the suite into modules/addons/lknhooknotification/src/Notifications/Custom/ and kept in sync there
@@ -65,7 +65,7 @@ trait MonlamLateInvoiceNotification
             new NotificationParameterCollection($params),
             fn () => $this->whmcsHookParams['client_id'],
             fn () => $this->whmcsHookParams['report_category_id'],
-            'Invoice overdue ' . $days . ' days. Skips invoices with paused reminders (Monlam WHMCS Suite).'
+            'Invoice overdue ' . $days . ' days. Skips invoices with paused reminders (Monlam Studio WHMCS).'
         );
     }
 

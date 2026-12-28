@@ -1,7 +1,7 @@
 <?php
 /**
- * Monlam WHMCS Suite - Invoice, Payment & Billing Automation for WHMCS.
- * Two independently managed features: Pause Reminders and Quick Pay (Razorpay guest payments).
+ * Monlam Studio WHMCS - Invoice, Payment & Billing Automation for WHMCS.
+ * Three independently managed features: Pause Reminders, Quick Pay (Razorpay guest payments) and billing due dates for WordPress sites.
  * Developed by Yak Brains for Monlam Designs. Development Preview.
  *
  * Copyright (C) 2026 Yak Brains
@@ -20,8 +20,8 @@ use MonlamWhmcsSuite\Core\Lifecycle;
 function monlam_whmcssuite_config()
 {
     return array(
-        'name' => 'Monlam WHMCS Suite',
-        'description' => 'Invoice, Payment & Billing Automation for WHMCS: Pause Reminders and Quick Pay (Razorpay guest payment links). <strong>Development Preview.</strong>',
+        'name' => 'Monlam Studio WHMCS',
+        'description' => 'Invoice, Payment & Billing Automation for WHMCS: Pause Reminders, Quick Pay (Razorpay guest payment links) and billing due dates for WordPress sites. <strong>Development Preview.</strong>',
         'version' => MDBS_VERSION,
         'author' => 'Yak Brains',
         'language' => 'english',
@@ -64,7 +64,7 @@ function monlam_whmcssuite_config()
                 'Description' => '<strong>Sandbox installs only.</strong> When off, test-mode payments are recorded in the ledger but never touch WHMCS accounting.',
             ),
             'ip_source' => array(
-                'FriendlyName' => 'Quick Pay: visitor IP source (rate limiting)',
+                'FriendlyName' => 'Visitor IP source (rate limiting)',
                 'Type' => 'dropdown',
                 'Options' => 'remote_addr,cf-connecting-ip,x-forwarded-for',
                 'Default' => 'remote_addr',

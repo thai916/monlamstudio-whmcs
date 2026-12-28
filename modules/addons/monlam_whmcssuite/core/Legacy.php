@@ -1,6 +1,6 @@
 <?php
 /**
- * Monlam WHMCS Suite - detection of the standalone predecessor addons (single-owner guarantee)
+ * Monlam Studio WHMCS - detection of the standalone predecessor addons (single-owner guarantee)
  *
  * Copyright (C) 2026 Yak Brains
  * SPDX-License-Identifier: AGPL-3.0-only

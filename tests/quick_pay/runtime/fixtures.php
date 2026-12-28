@@ -139,7 +139,7 @@ final class Fixtures
 
     public static function setSetting(string $name, string $value): void
     {
-        if ($name === 'enabled') { // Monlam WHMCS Suite: the on/off switch is the feature state, not an addon field
+        if ($name === 'enabled') { // Monlam Studio WHMCS: the on/off switch is the feature state, not an addon field
             \MonlamWhmcsSuite\Core\Kv::set('state:quick_pay', $value === 'on' ? 'enabled' : 'disabled');
             return;
         }

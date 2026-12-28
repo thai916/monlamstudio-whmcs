@@ -1,6 +1,6 @@
 <?php
 /**
- * Reproducible package build for Monlam WHMCS Suite.
+ * Reproducible package build for Monlam Studio WHMCS.
  *
  *   php tools/build.php                     builds dist/monlam_whmcssuite-<version>-development-preview.zip (+ .sha256)
  *                                           and a copy monlam-whmcssuite<version>.zip in the repository root (0.3.0 -> 0.3)
@@ -167,7 +167,7 @@ function build(string $src, array $files, string $target): void
         $zip->setCompressionName($name, ZipArchive::CM_DEFLATE, 9);
         $zip->setExternalAttributesName($name, ZipArchive::OPSYS_UNIX, 0100644 << 16);
     }
-    $zip->setArchiveComment('Monlam WHMCS Suite - Development Preview - AGPL-3.0-only');
+    $zip->setArchiveComment('Monlam Studio WHMCS - Development Preview - AGPL-3.0-only');
     if (!$zip->close()) {
         fail('zip close failed');
     }

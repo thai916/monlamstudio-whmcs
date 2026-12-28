@@ -1,14 +1,15 @@
-# Monlam WHMCS Suite
+# Monlam Studio WHMCS
 
-**Invoice, Payment & Billing Automation for WHMCS** — version **0.3.0 — Development Preview**
+**Invoice, Payment & Billing Automation for WHMCS** — version **0.4.0 — Development Preview**
 Developed by **Yak Brains** for **Monlam Designs** · Licence **AGPL-3.0-only** · module id `monlam_whmcssuite` (installs to `modules/addons/monlam_whmcssuite/`)
 
-One lightweight WHMCS addon with two independently managed features:
+One lightweight WHMCS addon with three independently managed features:
 
 | Feature | What it does |
 |---|---|
 | **Pause Reminders** | Pause the automatic payment reminders of an individual invoice (e.g. while a project is in progress), resume them with a new due date, and optionally protect the invoice's hosting services from automatic suspension/termination through WHMCS's native *Override Auto-Suspend* (reference-counted, restored exactly, never silently overwritten). |
 | **Quick Pay** | A permanent, revocable, login-free payment URL for invoice emails (`{$md_payment_url}`) that creates a **Razorpay Payment Link** on demand and reconciles the verified payment back into WHMCS. It is a companion to the official Razorpay gateway — not a gateway, nothing of the official module is modified. |
+| **Billing due date for WordPress sites** | Lets the Monlam Studio WordPress plugin show a hosting client's next due date in their own dashboard, through one signed endpoint (`billing.php`) with a separate key per hosting service. See `docs/WORDPRESS-DUE-DATE.md`. |
 
 It consolidates **MD Pause Reminders v0.1** and **MD Quick Pay v0.1.0** (both kept unchanged in their own repositories). Existing table names, secrets and tested business logic were preserved; only the lifecycle, hook registration, administration and safety glue are new.
 
@@ -16,7 +17,7 @@ It consolidates **MD Pause Reminders v0.1** and **MD Quick Pay v0.1.0** (both ke
 
 ## Safety model in one paragraph
 
-After a clean installation **both features are disabled for new operations**. Disabling (or "draining") a feature only stops *new* pauses/protections/payment links; payment reconciliation, hosting restoration, scheduled expiries and cron recovery **always continue**. A feature can only become *inactive*, and the suite can only be deactivated, when no obligations remain. A failure in one feature never disables the other. The standalone addons share table names with the suite, so they must be **retired** (see `docs/MIGRATION.md`); the suite refuses to run a feature while the matching standalone addon is still active.
+After a clean installation **all features are disabled for new operations**. Disabling (or "draining") a feature only stops *new* pauses/protections/payment links; payment reconciliation, hosting restoration, scheduled expiries and cron recovery **always continue**. A feature can only become *inactive*, and the suite can only be deactivated, when no obligations remain. A failure in one feature never disables the other. The standalone addons share table names with the suite, so they must be **retired** (see `docs/MIGRATION.md`); the suite refuses to run a feature while the matching standalone addon is still active.
 
 ## Requirements
 
@@ -24,7 +25,7 @@ WHMCS 8.x with PHP ≥ 7.4 (statically reviewed; runtime-tested only on WHMCS 8.
 
 ## Documentation
 
-`docs/INSTALLATION.md` · `docs/MIGRATION.md` · `docs/SAFE-SHUTDOWN.md` · `docs/ARCHITECTURE.md` · `docs/SECURITY-AUDIT.md` · `docs/TEST-RESULTS.md` · `docs/KNOWN-LIMITATIONS.md` · `docs/PRE-PRODUCTION-CHECKLIST.md` · `docs/IMPLEMENTATION-PLAN.md` · feature guides `docs/PAUSE-REMINDERS-GUIDE.md`, `docs/QUICKPAY-RECONCILIATION.md`.
+`docs/INSTALLATION.md` · `docs/MIGRATION.md` · `docs/SAFE-SHUTDOWN.md` · `docs/ARCHITECTURE.md` · `docs/SECURITY-AUDIT.md` · `docs/TEST-RESULTS.md` · `docs/KNOWN-LIMITATIONS.md` · `docs/PRE-PRODUCTION-CHECKLIST.md` · `docs/IMPLEMENTATION-PLAN.md` · feature guides `docs/PAUSE-REMINDERS-GUIDE.md`, `docs/QUICKPAY-RECONCILIATION.md`, `docs/WORDPRESS-DUE-DATE.md`.
 
 ## Payment button for invoice email templates (unchanged merge field)
 

@@ -1,6 +1,6 @@
 <?php
 /**
- * Monlam WHMCS Suite - activation, deactivation and upgrade
+ * Monlam Studio WHMCS - activation, deactivation and upgrade
  *
  * Copyright (C) 2026 Yak Brains
  * SPDX-License-Identifier: AGPL-3.0-only
@@ -13,7 +13,7 @@ if (!defined('WHMCS')) {
 }
 final class Lifecycle
 {
-    /** Idempotent schema + secret provisioning for both features. Never drops anything. */
+    /** Idempotent schema + secret provisioning for all features. Never drops anything. */
     private static function provision(): array
     {
         $notes = array();
@@ -25,6 +25,7 @@ final class Lifecycle
         }
         \MonlamWhmcsSuite\PauseReminders\Schema::install();
         \MonlamWhmcsSuite\QuickPay\Schema::install();
+        \MonlamWhmcsSuite\BillingDue\Schema::install();
         if (function_exists('encrypt') && function_exists('decrypt')) {
             // Never regenerated: keeps issued payment URLs and the configured Razorpay webhook valid.
             \MonlamWhmcsSuite\QuickPay\Secrets::ensure('token_secret');
@@ -53,7 +54,7 @@ final class Lifecycle
                 }
             }
             $notes = self::provision();
-            return array('status' => 'success', 'description' => 'Monlam WHMCS Suite activated. Both features are DISABLED for new operations until enabled under Addons > Monlam WHMCS Suite > Settings. '
+            return array('status' => 'success', 'description' => 'Monlam Studio WHMCS activated. All features are DISABLED for new operations until enabled under Addons > Monlam Studio WHMCS > Settings. '
                 . implode(' ', $notes));
         } catch (\Throwable $e) {
             return array('status' => 'error', 'description' => 'Activation failed: ' . get_class($e) . ' - ' . $e->getMessage());
@@ -70,7 +71,7 @@ final class Lifecycle
             Features::reset();
             $qp = Obligations::quickPay();
             if (array_sum($qp) > 0) {
-                return array('status' => 'error', 'description' => 'Monlam WHMCS Suite cannot be deactivated safely yet. Quick Pay: ' . $qp['live_links'] . ' live/uncertain link(s), '
+                return array('status' => 'error', 'description' => 'Monlam Studio WHMCS cannot be deactivated safely yet. Quick Pay: ' . $qp['live_links'] . ' live/uncertain link(s), '
                     . $qp['processing'] . ' payment(s) mid-processing, ' . $qp['review'] . ' payment(s) awaiting review. Set Quick Pay to "draining", use "Wind down" and '
                     . '"Run reconciliation now" on the Quick Pay page, resolve flagged payments, then deactivate. See docs/SAFE-SHUTDOWN.md.');
             }
@@ -80,7 +81,7 @@ final class Lifecycle
                     $admin = Access::adminId();
                     $result = \MonlamWhmcsSuite\PauseReminders\Container::hosting()->prepareForDeactivation($admin > 0 ? $admin : null);
                     if (count($result['unresolved']) > 0) {
-                        return array('status' => 'error', 'description' => 'Monlam WHMCS Suite cannot be deactivated: ' . count($result['unresolved'])
+                        return array('status' => 'error', 'description' => 'Monlam Studio WHMCS cannot be deactivated: ' . count($result['unresolved'])
                             . ' hosting service(s) could not be restored safely. Resolve them under Pause Reminders > Hosting protection, then deactivate.');
                     }
                 } else {
@@ -88,7 +89,7 @@ final class Lifecycle
                 }
             }
             $note = $pr['paused_invoices'] > 0 ? ' Note: ' . $pr['paused_invoices'] . ' invoice(s) still have reminders paused; their reminders will be sent normally again once the addon is inactive.' : '';
-            return array('status' => 'success', 'description' => 'Monlam WHMCS Suite deactivated. History, ledgers and signing secrets are preserved.' . $note);
+            return array('status' => 'success', 'description' => 'Monlam Studio WHMCS deactivated. History, ledgers and signing secrets are preserved.' . $note);
         } catch (\Throwable $e) {
             return array('status' => 'error', 'description' => 'Safety check failed, deactivation refused: ' . get_class($e));
         }

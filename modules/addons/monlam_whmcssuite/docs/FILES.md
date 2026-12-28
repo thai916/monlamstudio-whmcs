@@ -3,6 +3,7 @@
 Every file in the package (see `tools/manifest.txt` in the source repository; the build refuses any difference). `index.php` and `.htaccess` files only block directory listing / direct access.
 
 * `CHANGELOG.md`
+* `billing.php`
 * `core/Access.php`
 * `core/AdminRouter.php`
 * `core/bootstrap.php`
@@ -27,6 +28,13 @@ Every file in the package (see `tools/manifest.txt` in the source repository; th
 * `docs/SAFE-SHUTDOWN.md`
 * `docs/SECURITY-AUDIT.md`
 * `docs/TEST-RESULTS.md`
+* `docs/WORDPRESS-DUE-DATE.md`
+* `features/billing_due/lib/AdminUi.php`
+* `features/billing_due/lib/bootstrap.php`
+* `features/billing_due/lib/Contract.php`
+* `features/billing_due/lib/Endpoint.php`
+* `features/billing_due/lib/HookHandlers.php`
+* `features/billing_due/lib/Store.php`
 * `features/pause_reminders/assets/css/pause_reminders.css`
 * `features/pause_reminders/lang/english.php`
 * `features/pause_reminders/lib/AdminController.php`

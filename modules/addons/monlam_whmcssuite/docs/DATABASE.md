@@ -1,4 +1,4 @@
-> Carried over from the standalone MD Quick Pay 0.1.0. Monlam WHMCS Suite adds exactly one table, `mod_md_bsuite_kv` (feature states, schema/installed version, cron heartbeat); the Pause Reminders tables are listed in ARCHITECTURE.md. All table names are unchanged from the standalone addons.
+> Carried over from the standalone MD Quick Pay 0.1.0. Monlam Studio WHMCS adds exactly one table, `mod_md_bsuite_kv` (feature states, schema/installed version, cron heartbeat); the Pause Reminders tables are listed in ARCHITECTURE.md. All table names are unchanged from the standalone addons.
 
 # Database schema
 
@@ -80,3 +80,9 @@ index `(active, next_check_at)` drives the cron batch.
 
 `kv.schema_version` (currently `1`). `md_quickpay_upgrade()` runs `Schema::install()` which creates anything missing and applies
 numbered migrations in order; it is safe to run repeatedly.
+
+## Billing due date for WordPress sites (v0.4.0)
+
+`mod_monlam_sitekeys`: `serviceid` **PK** (tblhosting.id), `sitekey` (`e1:` + WHMCS `encrypt()` ciphertext), `mode` (`off`, `always`, `1_month`, `2_months`; `NULL` = global default), `created_at`, `last_seen_at`. The global default is the `billing_due:default_mode` row of `mod_md_bsuite_kv`.
+
+`mod_monlam_billing_hits`: rate-limit counters, `(bucket, window_start)` **PK**, `cnt`. Buckets are hashed; rows older than 24 h are purged by `DailyCronJob`.

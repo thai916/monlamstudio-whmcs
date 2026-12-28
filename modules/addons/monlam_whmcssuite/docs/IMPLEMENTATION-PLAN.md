@@ -1,11 +1,11 @@
-# Monlam WHMCS Suite — Implementation plan (v0.1.0 Development Preview)
+# Monlam Studio WHMCS — Implementation plan (v0.1.0 Development Preview)
 
 Status: approved by the project owner with the amendments below. This consolidates the approved MD Quick Pay plan (preserved unchanged in the standalone repository) and the MD Pause Reminders v0.1 design.
 
 ## Decisions
 | Item | Decision |
 |---|---|
-| Product / module id | Monlam WHMCS Suite / `monlam_whmcssuite` · Yak Brains for Monlam Designs · 0.1.0 Development Preview · AGPL-3.0-only |
+| Product / module id | Monlam Studio WHMCS / `monlam_whmcssuite` · Yak Brains for Monlam Designs · 0.1.0 Development Preview · AGPL-3.0-only |
 | Source | `monlam_whmcssuite` source repository (local Git only; no remotes, no pushes) |
 | Originals | the standalone MD Pause Reminders repository (tag v0.1) and the standalone MD Quick Pay directory — never modified; their ZIPs untouched |
 | Architecture | one addon; `core/` small; two features keep their own repositories/state machines/locks/recovery; **table names unchanged** (no data migration); one new table `mod_md_bsuite_kv` |
