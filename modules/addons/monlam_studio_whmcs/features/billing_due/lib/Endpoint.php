@@ -88,12 +88,12 @@ final class Endpoint
         $cycle = trim((string) $service->billingcycle);
         $due = Contract::dueDate($service->nextduedate, $cycle);
         $days = $due === null ? null : Contract::daysUntil($due, $today);
-        $out['show'] = Contract::show($mode, $days);
         $out['next_due_date'] = $due;
         $out['days_until_due'] = $days;
         $out['billing_cycle'] = $cycle === '' ? null : $cycle;
         $invoiceId = Services::oldestUnpaidInvoice($service);
         $out['unpaid_invoice'] = $invoiceId > 0;
+        $out['show'] = Contract::show($mode, $days, $cycle, $invoiceId > 0);
         $out['pay_url'] = $invoiceId > 0 ? Urls::payInvoice($invoiceId) : null;
         return $out;
     }

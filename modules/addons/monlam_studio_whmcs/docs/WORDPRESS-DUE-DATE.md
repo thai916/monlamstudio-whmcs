@@ -44,10 +44,10 @@ WHMCS calls only public IP addresses, over HTTPS with certificate verification, 
 {"ok":true,"show":true,"mode":"1_month","next_due_date":"2027-01-15","days_until_due":18,"billing_cycle":"Annually","unpaid_invoice":true,"pay_url":"https://…"}
 ```
 
-* `show`: always true for `always`; for `1_month` when `days_until_due` ≤ 31; for `2_months` when ≤ 62; otherwise false.
+* `show`: always true for `always`; for `1_month` when `days_until_due` ≤ 31; for `2_months` when ≤ 62; otherwise false. **Monthly** services are the exception in these two modes: the next date is inside the window again as soon as one is paid, so `show` is true only while the service also has an unpaid invoice. It therefore appears once WHMCS has generated the invoice.
 * `days_until_due` is negative when the date has passed. It counts calendar days in the WHMCS time zone.
 * `next_due_date` and `days_until_due` are null for free and one-time services. With `always`, `show` is still true then.
-* `unpaid_invoice`: true when at least one unpaid invoice bills this service. It does not affect `show`.
+* `unpaid_invoice`: true when at least one unpaid invoice bills this service. Paid, cancelled and refunded invoices never count. It affects `show` only for monthly services, as above.
 * `pay_url`: where to pay the oldest of those invoices. This is its Quick Pay guest link, the same one as `{$md_payment_url}` in emails, which opens **without logging in**. When Quick Pay is off or has no link for that invoice (for example another payment method or currency, or a revoked link), it is the normal invoice page in the client area, where the client logs in. Null when `unpaid_invoice` is false, or if the WHMCS System URL is not HTTPS.
 * With mode `off`, `show` and `unpaid_invoice` are false and the remaining values are null.
 

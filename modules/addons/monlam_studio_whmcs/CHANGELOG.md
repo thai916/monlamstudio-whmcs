@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.1] - Development Preview
+
+Tested against a stand-in for WHMCS; not yet run in a WHMCS install.
+
+### Changed
+- Billing due date for WordPress sites: with **1 month** or **2 months before due date**, a **monthly** service is shown only while it has an unpaid invoice, so the message goes away once the invoice is paid. **Always** and longer cycles are unchanged, as are the response fields.
+
 ## [0.7.0] - Development Preview
 
 Tested against a stand-in for WHMCS and simulated sites; not yet run in a WHMCS install or with the WordPress plugin.

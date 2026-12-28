@@ -109,7 +109,7 @@ t('search, single-service view and other tabs render', function () use ($admin, 
     ok(strpos($r[1], 'suspended.org') !== false && strpos($r[1], 'twice.org') === false);
     foreach (['overview', 'settings', 'logs', 'pause_reminders'] as $f) {
         $r = $admin('module=monlam_studio_whmcs&feature=' . $f);
-        ok($r[0] === 200 && strpos($r[1], 'unexpected error') === false && strpos($r[1], 'v0.7.0') !== false, $f);
+        ok($r[0] === 200 && strpos($r[1], 'unexpected error') === false && strpos($r[1], 'v0.7.1') !== false, $f);
     }
 });
 t('changes need the token, addon access and the permission', function () use ($admin, $tab) {
@@ -156,8 +156,21 @@ t('global default applies; date, days, cycle and the OLDEST unpaid hosting invoi
     eq([200, ['ok' => true, 'show' => true, 'mode' => '1_month', 'next_due_date' => $in(20), 'days_until_due' => 20, 'billing_cycle' => 'Annually',
         'unpaid_invoice' => true, 'pay_url' => 'https://billing.example.net/viewinvoice.php?id=102']], $ask('example.org', $key(1)));
 });
+t('a monthly service stops showing once no invoice is unpaid; paid, cancelled and refunded never count, also on a shared invoice', function () use ($ask, $key, $inv) {
+    $show = function () use ($ask, $key) { $r = $ask('suspended.org', $key(2))[1]; return [$r['show'], $r['unpaid_invoice'], $r['pay_url'] !== null]; };
+    eq([false, false, false], $show());
+    $inv(200, 11, 'Unpaid', date('Y-m-d'), 2);
+    DB::table('tblinvoiceitems')->insert(['invoiceid' => 200, 'userid' => 11, 'type' => 'Hosting', 'relid' => 999]); // one invoice, two services
+    eq([true, true, true], $show());
+    foreach (['Paid', 'Cancelled', 'Refunded'] as $status) {
+        DB::table('tblinvoices')->where('id', 200)->update(['status' => $status]);
+        eq([false, false, false], $show(), $status);
+    }
+    DB::table('tblinvoiceitems')->where('invoiceid', 200)->delete();
+    DB::table('tblinvoices')->where('id', 200)->delete();
+});
 t('per-service setting wins over the default; suspended and overdue works; no pay_url without an unpaid invoice', function () use ($admin, $tab, $ask, $key, $in) {
-    eq([200, ['ok' => true, 'show' => true, 'mode' => '1_month', 'next_due_date' => $in(-3), 'days_until_due' => -3, 'billing_cycle' => 'Monthly',
+    eq([200, ['ok' => true, 'show' => false, 'mode' => '1_month', 'next_due_date' => $in(-3), 'days_until_due' => -3, 'billing_cycle' => 'Monthly',
         'unpaid_invoice' => false, 'pay_url' => null]], $ask('suspended.org', $key(2)));
     $admin($tab, ['token' => 'stub-token', 'monlam_billing_action' => 'set_mode', 'service' => 2, 'mode' => 'off']);
     eq('off', $ask('suspended.org', $key(2))[1]['mode']);
