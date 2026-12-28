@@ -370,6 +370,28 @@ t('products that count: one answer for a domain with several services, and pairi
     MonlamStudioWhmcs\Core\Features::reset();
     eq([], MonlamStudioWhmcs\BillingDue\Products::ticked());
 });
+t('free first year, and a client with only an AMC', function () use ($pair, $reset, $admin, $tab, $ask, $in) {
+    $reset();
+    $add = function ($id, $product, $domain, $due, $cycle) { DB::table('tblhosting')->insert(['id' => $id, 'userid' => 40, 'packageid' => $product, 'domain' => $domain, 'domainstatus' => 'Active', 'nextduedate' => $due, 'billingcycle' => $cycle]); };
+    $admin($tab, ['token' => 'stub-token', 'monlam_billing_action' => 'set_products', 'products' => ['1', '2']]);
+    $add(400, 1, 'free-year.org', '0000-00-00', 'Free Account');
+    $add(401, 2, 'free-year.org', $in(200), 'Annually');
+    $add(402, 2, 'amc-only.org', $in(20), 'Annually');
+    $add(403, 1, 'all-free.org', '0000-00-00', 'Free Account');
+    $add(404, 2, 'all-free.org', '0000-00-00', 'Free Account');
+    $get = function (string $domain, string $mode) use ($pair, $ask) {
+        MonlamStudioWhmcs\BillingDue\Modes::setGlobalDefault($mode);
+        $r = $ask($domain, $pair($domain)[1]['site_key'])[1];
+        return [$r['show'], $r['next_due_date']];
+    };
+    MonlamStudioWhmcs\Core\Features::reset();
+    eq([false, $in(200)], $get('free-year.org', '1_month'), 'the dated service answers, not the free one');
+    eq([true, $in(200)], $get('free-year.org', 'always'));
+    eq([true, $in(20)], $get('amc-only.org', '1_month'));
+    eq([false, null], $get('all-free.org', '1_month'));
+    eq([true, null], $get('all-free.org', 'always'));
+    MonlamStudioWhmcs\BillingDue\Modes::setGlobalDefault('1_month');
+});
 t('the log holds no key or challenge', function () {
     foreach (DB::table('tblactivitylog')->pluck('description') as $line) {
         ok(!preg_match('/[a-f0-9]{32}/', $line), $line);
