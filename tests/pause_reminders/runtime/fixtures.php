@@ -176,11 +176,11 @@ PHP
 
     public static function setHostingProtection(bool $on): void
     {
-        $q = Capsule::table('tbladdonmodules')->where('module', 'monlam_whmcssuite')->where('setting', 'enable_hosting_protection');
+        $q = Capsule::table('tbladdonmodules')->where('module', 'monlam_studio_whmcs')->where('setting', 'enable_hosting_protection');
         if ($q->exists()) {
             $q->update(['value' => $on ? 'on' : '']);
         } else {
-            Capsule::table('tbladdonmodules')->insert(['module' => 'monlam_whmcssuite', 'setting' => 'enable_hosting_protection', 'value' => $on ? 'on' : '']);
+            Capsule::table('tbladdonmodules')->insert(['module' => 'monlam_studio_whmcs', 'setting' => 'enable_hosting_protection', 'value' => $on ? 'on' : '']);
         }
     }
 

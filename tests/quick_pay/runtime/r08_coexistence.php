@@ -12,7 +12,7 @@ require __DIR__ . '/boot.php';
 use MonlamWhmcsSuite\QuickPay\Services;
 use WHMCS\Database\Capsule;
 
-if (\WHMCS\Config\Setting::getValue('AddonModulesHooks') !== 'monlam_whmcssuite') {
+if (\WHMCS\Config\Setting::getValue('AddonModulesHooks') !== 'monlam_studio_whmcs') {
     fwrite(STDERR, "Addon not activated before boot; run tests/run-runtime.ps1\n");
     exit(2);
 }

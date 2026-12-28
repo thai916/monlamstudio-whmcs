@@ -36,5 +36,5 @@ function mdbillingsuite_whmcs_deactivate()
 
 function mdbillingsuite_whmcs_output($vars)
 {
-    echo '<div class="alert alert-warning">MD Billing Suite for WHMCS (former identifier mdbillingsuite_whmcs, v0.1.0) has been retired. Use <a href="addonmodules.php?module=monlam_whmcssuite">Monlam Studio WHMCS</a>.</div>';
+    echo '<div class="alert alert-warning">MD Billing Suite for WHMCS (former identifier mdbillingsuite_whmcs, v0.1.0) has been retired. Use <a href="addonmodules.php?module=monlam_studio_whmcs">Monlam Studio WHMCS</a>.</div>';
 }

@@ -17,4 +17,8 @@ function generate_token($t = 'form') { return 'stub-token'; }
 function check_token($n = '') { if (($_POST['token'] ?? '') !== 'stub-token') { throw new RuntimeException('bad token'); } return true; }
 $GLOBALS['stub_hooks'] = [];
 function add_hook($name, $priority, $fn) { $GLOBALS['stub_hooks'][$name][] = $fn; }
+function localAPI($command, $values) {
+    $i = $command === 'GetInvoice' ? WHMCS\Database\Capsule::table('tblinvoices')->where('id', $values['invoiceid'])->first() : null;
+    return $i ? ['result' => 'success', 'userid' => $i->userid, 'status' => $i->status, 'balance' => '0.00', 'paymentmethod' => 'razorpay', 'duedate' => $i->duedate] : ['result' => 'error'];
+}
 echo "noise printed while booting\n";

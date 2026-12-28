@@ -36,5 +36,5 @@ function md_billing_suite_deactivate()
 
 function md_billing_suite_output($vars)
 {
-    echo '<div class="alert alert-warning">MD Billing Suite (pre-release id md_billing_suite) has been retired. Use <a href="addonmodules.php?module=monlam_whmcssuite">Monlam Studio WHMCS</a>.</div>';
+    echo '<div class="alert alert-warning">MD Billing Suite (pre-release id md_billing_suite) has been retired. Use <a href="addonmodules.php?module=monlam_studio_whmcs">Monlam Studio WHMCS</a>.</div>';
 }

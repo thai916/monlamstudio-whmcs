@@ -8,7 +8,7 @@
 define('MDBS_QP_LIB', true);
 define('MDBS_VERSION', '0.3.0');
 
-$lib = dirname(__DIR__, 3) . '/modules/addons/monlam_whmcssuite/features/quick_pay/lib/';
+$lib = dirname(__DIR__, 3) . '/modules/addons/monlam_studio_whmcs/features/quick_pay/lib/';
 require __DIR__ . '/harness.php';
 foreach (['Money', 'Security', 'Decision', 'Razorpay'] as $f) {
     require $lib . $f . '.php';
@@ -260,8 +260,8 @@ t('payload never uses the official module\'s whmcs_order_id note and sends no cu
     ok(strpos($json, 'callback') === false);
 });
 t('return page callback: https only, GET, carries only the reference', function () {
-    $p = RazorpayClient::buildCreatePayload(100, 'mdqpl_ab12cd_9', 'd', 1, 5, 'https://billing.example.com/modules/addons/monlam_whmcssuite/pay.php?return=mdqpl_ab12cd_9');
-    eq('https://billing.example.com/modules/addons/monlam_whmcssuite/pay.php?return=mdqpl_ab12cd_9', $p['callback_url']);
+    $p = RazorpayClient::buildCreatePayload(100, 'mdqpl_ab12cd_9', 'd', 1, 5, 'https://billing.example.com/modules/addons/monlam_studio_whmcs/pay.php?return=mdqpl_ab12cd_9');
+    eq('https://billing.example.com/modules/addons/monlam_studio_whmcs/pay.php?return=mdqpl_ab12cd_9', $p['callback_url']);
     eq('get', $p['callback_method']);
     $plain = RazorpayClient::buildCreatePayload(100, 'r', 'd', 1, 5, 'http://insecure.example.com/pay.php?return=r');
     ok(!isset($plain['callback_url']) && !isset($plain['callback_method']));

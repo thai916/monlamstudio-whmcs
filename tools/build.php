@@ -2,8 +2,8 @@
 /**
  * Reproducible package build for Monlam Studio WHMCS.
  *
- *   php tools/build.php                     builds dist/monlam_whmcssuite-<version>-development-preview.zip (+ .sha256)
- *                                           and a copy monlam-whmcssuite<version>.zip in the repository root (0.3.0 -> 0.3)
+ *   php tools/build.php                     builds dist/monlam_studio_whmcs-<version>-development-preview.zip (+ .sha256)
+ *                                           and a copy monlam_studio_whmcs<version>.zip in the repository root (0.3.0 -> 0.3)
  *   php tools/build.php --verify            builds twice and fails unless both archives are byte-identical
  *   php tools/build.php --update-manifest   rewrites tools/manifest.txt from the tree (developer action; review the diff)
  *
@@ -12,7 +12,9 @@
  */
 
 $root = dirname(__DIR__);
-$src = $root . '/modules/addons/monlam_whmcssuite';
+$src = $root . '/modules/addons';
+$main = 'monlam_studio_whmcs';
+$shipped = [$main, 'monlam_whmcssuite'];   // the addon, and the forwarding stub in its former folder
 $dist = $root . '/dist';
 $manifestFile = __DIR__ . '/manifest.txt';
 const FIXED_MTIME = 1767225600; // 2026-01-01T00:00:00Z: the archive must not depend on build time
@@ -24,21 +26,21 @@ function fail(string $m): void
 }
 
 // ---- version -------------------------------------------------------------------------------
-$boot = (string) file_get_contents($src . '/core/bootstrap.php');
+$boot = (string) file_get_contents("$src/$main/core/bootstrap.php");
 if (!preg_match("/define\('MDBS_VERSION', '([0-9]+\.[0-9]+\.[0-9]+)'\)/", $boot, $m)) {
     fail('MDBS_VERSION not found in core/bootstrap.php');
 }
 $version = $m[1];
-$qpBoot = (string) file_get_contents($src . '/features/quick_pay/lib/bootstrap.php');
+$qpBoot = (string) file_get_contents("$src/$main/features/quick_pay/lib/bootstrap.php");
 if (!preg_match("/define\('MDBS_VERSION', '([0-9.]+)'\)/", $qpBoot, $m2) || $m2[1] !== $version) {
     fail('Quick Pay bootstrap carries a different MDBS_VERSION');
 }
-$changelog = (string) file_get_contents($src . '/CHANGELOG.md');
+$changelog = (string) file_get_contents("$src/$main/CHANGELOG.md");
 if (strpos($changelog, "## [$version]") === false) {
     fail("CHANGELOG.md has no entry for $version");
 }
 foreach (['README.md', 'CHANGELOG.md'] as $doc) {
-    if (stripos((string) file_get_contents("$src/$doc"), 'Development Preview') === false) {
+    if (stripos((string) file_get_contents("$src/$main/$doc"), 'Development Preview') === false) {
         fail("$doc must carry the Development Preview label");
     }
 }
@@ -47,7 +49,10 @@ foreach (['README.md', 'CHANGELOG.md'] as $doc) {
 $allowedExt = ['php', 'md', 'css'];
 $allowedNames = ['LICENSE', '.htaccess'];
 $files = [];
-$it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($src, FilesystemIterator::SKIP_DOTS));
+$it = new AppendIterator();
+foreach ($shipped as $dir) {
+    $it->append(new RecursiveIteratorIterator(new RecursiveDirectoryIterator("$src/$dir", FilesystemIterator::SKIP_DOTS)));
+}
 foreach ($it as $f) {
     if (!$f->isFile()) {
         continue;
@@ -77,7 +82,7 @@ if ($extra || $missing) {
 }
 
 // ---- content checks -----------------------------------------------------------------------
-$seamFiles = ['features/quick_pay/lib/Support.php', 'core/Legacy.php'];   // the only places allowed to mention MDBS_TESTING
+$seamFiles = ["$main/features/quick_pay/lib/Support.php", "$main/core/Legacy.php"];   // the only places allowed to mention MDBS_TESTING
 $errors = [];
 foreach ($files as $rel) {
     $path = "$src/$rel";
@@ -119,7 +124,7 @@ foreach ($files as $rel) {
         if (strpos($txt, 'MDBS_TESTING') !== false && !in_array($rel, $seamFiles, true)) {
             $errors[] = "$rel: MDBS_TESTING may only appear in " . implode(', ', $seamFiles);
         }
-        if (strpos($txt, 'MDBS_LEGACY_DIR') !== false && $rel !== 'core/Legacy.php') {
+        if (strpos($txt, 'MDBS_LEGACY_DIR') !== false && $rel !== "$main/core/Legacy.php") {
             $errors[] = "$rel: MDBS_LEGACY_DIR is a test seam of core/Legacy.php only";
         }
     }
@@ -161,7 +166,7 @@ function build(string $src, array $files, string $target): void
         fail('cannot create ' . $target);
     }
     foreach ($files as $rel) {
-        $name = 'modules/addons/monlam_whmcssuite/' . $rel;
+        $name = 'modules/addons/' . $rel;
         $zip->addFromString($name, (string) file_get_contents("$src/$rel"));
         $zip->setMtimeName($name, FIXED_MTIME);
         $zip->setCompressionName($name, ZipArchive::CM_DEFLATE, 9);
@@ -173,7 +178,7 @@ function build(string $src, array $files, string $target): void
     }
 }
 
-$target = "$dist/monlam_whmcssuite-$version-development-preview.zip";
+$target = "$dist/monlam_studio_whmcs-$version-development-preview.zip";
 build($src, $files, $target);
 $hash = hash_file('sha256', $target);
 
@@ -198,7 +203,7 @@ for ($i = 0; $i < $z->numFiles; $i++) {
 }
 $z->close();
 foreach ($names as $n) {
-    if (strpos($n, 'modules/addons/monlam_whmcssuite/') !== 0 || preg_match('#(^|/)(tests?|fixtures?|mocks?|tools|dist)/#i', $n) || strpos($n, '..') !== false) {
+    if (!preg_match('#^modules/addons/(' . implode('|', $shipped) . ')/#', $n) || preg_match('#(^|/)(tests?|fixtures?|mocks?|tools|dist)/#i', $n) || strpos($n, '..') !== false) {
         fail("unexpected entry in archive: $n");
     }
 }
@@ -206,13 +211,13 @@ echo "version : $version (Development Preview)\n";
 echo "archive : $target\n";
 echo "sha256  : $hash\n";
 echo 'files   : ' . count($names) . ' (' . number_format(filesize($target)) . " bytes)\n";
-// ---- convenience copy in the repository root: monlam_whmcssuite<version>.zip (underscore, owner rule since 0.3.2) ---------------
+// ---- convenience copy in the repository root: monlam_studio_whmcs<version>.zip (underscore, owner rule since 0.3.2) ---------------
 // "0.3.0" is written as "0.3"; older copies are removed so only the current version remains. Never committed (.gitignore).
 $short = preg_replace('/\.0$/', '', $version);
-foreach (array_merge(glob("$root/monlam_whmcssuite*.zip") ?: [], glob("$root/monlam-whmcssuite*.zip") ?: []) as $old) {
+foreach (array_merge(glob("$root/monlam_studio_whmcs*.zip") ?: [], glob("$root/monlam_whmcssuite*.zip") ?: [], glob("$root/monlam-whmcssuite*.zip") ?: []) as $old) {
     @unlink($old);
 }
-$named = "$root/monlam_whmcssuite$short.zip";
+$named = "$root/monlam_studio_whmcs$short.zip";
 if (!copy($target, $named)) {
     fail("could not write $named");
 }

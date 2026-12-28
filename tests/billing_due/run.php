@@ -5,7 +5,7 @@
  */
 define('WHMCS', true);
 require dirname(__DIR__) . '/quick_pay/unit/harness.php';
-require dirname(__DIR__, 2) . '/modules/addons/monlam_whmcssuite/features/billing_due/lib/Contract.php';
+require dirname(__DIR__, 2) . '/modules/addons/monlam_studio_whmcs/features/billing_due/lib/Contract.php';
 
 use MonlamWhmcsSuite\BillingDue\Contract;
 

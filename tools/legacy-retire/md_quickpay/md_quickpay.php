@@ -36,5 +36,5 @@ function md_quickpay_deactivate()
 
 function md_quickpay_output($vars)
 {
-    echo '<div class="alert alert-warning">MD Quick Pay has been retired. Use <a href="addonmodules.php?module=monlam_whmcssuite">Monlam Studio WHMCS</a>.</div>';
+    echo '<div class="alert alert-warning">MD Quick Pay has been retired. Use <a href="addonmodules.php?module=monlam_studio_whmcs">Monlam Studio WHMCS</a>.</div>';
 }

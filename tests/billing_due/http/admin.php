@@ -4,8 +4,8 @@ ob_start();
 require __DIR__ . '/../init.php';
 ob_end_clean();
 $_SESSION['adminid'] = (int) ($_COOKIE['admin'] ?? 0);
-$addon = __DIR__ . '/../modules/addons/monlam_whmcssuite';
-require $addon . '/monlam_whmcssuite.php';
+$addon = __DIR__ . '/../modules/addons/monlam_studio_whmcs';
+require $addon . '/monlam_studio_whmcs.php';
 require $addon . '/hooks.php';
 $css = is_file(__DIR__ . '/bootstrap.css') ? '<link rel="stylesheet" href="bootstrap.css">' : '';
 echo '<!DOCTYPE html><html><head><meta charset="utf-8">' . $css . '</head><body style="padding:20px">';
@@ -23,7 +23,7 @@ if (isset($_GET['service_page'])) {
     }
     echo '</table><button class="btn btn-primary">Save Changes</button></form>';
 } else {
-    echo '<h1>' . monlam_whmcssuite_config()['name'] . '</h1>';
-    monlam_whmcssuite_output(['modulelink' => 'addonmodules.php?module=monlam_whmcssuite']);
+    echo '<h1>' . monlam_studio_whmcs_config()['name'] . '</h1>';
+    monlam_studio_whmcs_output(['modulelink' => 'addonmodules.php?module=monlam_studio_whmcs']);
 }
 echo '</body></html>';

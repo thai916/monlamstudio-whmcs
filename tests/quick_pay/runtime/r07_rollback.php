@@ -10,12 +10,12 @@ use MonlamWhmcsSuite\QuickPay\Settings;
 use MonlamWhmcsSuite\QuickPay\TokenService;
 use WHMCS\Database\Capsule;
 
-if (\WHMCS\Config\Setting::getValue('AddonModulesHooks') !== 'monlam_whmcssuite') {
+if (\WHMCS\Config\Setting::getValue('AddonModulesHooks') !== 'monlam_studio_whmcs') {
     fwrite(STDERR, "Addon not activated before boot; run tests/run-runtime.ps1\n");
     exit(2);
 }
 
-$mod = MDQP_WHMCS_ROOT . '/modules/addons/monlam_whmcssuite';
+$mod = MDQP_WHMCS_ROOT . '/modules/addons/monlam_studio_whmcs';
 // same volume as WHMCS: renaming a directory across drives is not supported on Windows
 $bak = dirname(MDQP_WHMCS_ROOT) . DIRECTORY_SEPARATOR . 'mdqp_rollback_backup';
 $proc = function (string $script): string {
@@ -76,12 +76,12 @@ t('restoring the files and re-activating keeps the same secrets and the same per
 if ($removed && is_dir($bak) && !is_dir($mod)) { // never leave the local install without its module
     rename($bak, $mod);
 }
-if (is_dir($mod) && \WHMCS\Config\Setting::getValue('AddonModulesHooks') !== 'monlam_whmcssuite') {
+if (is_dir($mod) && \WHMCS\Config\Setting::getValue('AddonModulesHooks') !== 'monlam_studio_whmcs') {
     Fixtures::activateAddon();                    // always leave the addon activated, as found
 }
 Fixtures::resetModuleData();
 Fixtures::purgeTestClients();
 Fixtures::purgeInrIfWeCreatedIt();
-Capsule::table('tbladdonmodules')->where('module', 'monlam_whmcssuite')->whereNotIn('setting', ['version', 'access'])->delete();
+Capsule::table('tbladdonmodules')->where('module', 'monlam_studio_whmcs')->whereNotIn('setting', ['version', 'access'])->delete();
 Settings::flush();
 finish();

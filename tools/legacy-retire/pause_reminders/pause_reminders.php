@@ -36,5 +36,5 @@ function pause_reminders_deactivate()
 
 function pause_reminders_output($vars)
 {
-    echo '<div class="alert alert-warning">MD Pause Reminders has been retired. Use <a href="addonmodules.php?module=monlam_whmcssuite">Monlam Studio WHMCS</a>.</div>';
+    echo '<div class="alert alert-warning">MD Pause Reminders has been retired. Use <a href="addonmodules.php?module=monlam_studio_whmcs">Monlam Studio WHMCS</a>.</div>';
 }

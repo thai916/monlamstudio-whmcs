@@ -11,7 +11,7 @@ require dirname(__DIR__, 2) . '/quick_pay/unit/harness.php';
 $root = dirname(__DIR__, 3);
 $web = sys_get_temp_dir() . '/mdbs_stub_web';
 exec('rm -rf ' . escapeshellarg($web) . ' && mkdir -p ' . escapeshellarg("$web/admin") . ' ' . escapeshellarg("$web/modules/addons")
-    . ' && cp -r ' . escapeshellarg("$root/modules/addons/monlam_whmcssuite") . ' ' . escapeshellarg("$web/modules/addons/"));
+    . ' && cp -r ' . escapeshellarg("$root/modules/addons/monlam_studio_whmcs") . ' ' . escapeshellarg("$root/modules/addons/monlam_whmcssuite") . ' ' . escapeshellarg("$web/modules/addons/"));
 copy(__DIR__ . '/init.php', "$web/init.php");
 copy(__DIR__ . '/admin.php', "$web/admin/addonmodules.php");
 
@@ -28,13 +28,13 @@ foreach ([
     'tblconfiguration (setting varchar(64), value text)', 'tbladdonmodules (id int auto_increment primary key, module varchar(64), setting varchar(64), value text)',
     'tblactivitylog (id int auto_increment primary key, date datetime, description text)', 'tbladmins (id int, roleid int)', 'tblproducts (id int, name varchar(64))',
     "tblhosting (id int primary key, userid int, packageid int, domain varchar(255), domainstatus varchar(20), nextduedate date, billingcycle varchar(20))",
-    'tblinvoices (id int primary key, userid int, status varchar(20), duedate date)', 'tblinvoiceitems (id int auto_increment primary key, invoiceid int, userid int, type varchar(20), relid int)',
+    'tblclients (id int, currency int)', 'tblcurrencies (id int, code char(3))', 'tblinvoices (id int primary key, userid int, status varchar(20), duedate date)', 'tblinvoiceitems (id int auto_increment primary key, invoiceid int, userid int, type varchar(20), relid int)',
 ] as $ddl) {
     $pdo->exec("CREATE TABLE $ddl ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 }
 $pdo->exec("SET sql_mode=''");
 DB::table('tblconfiguration')->insert(['setting' => 'SystemURL', 'value' => 'https://billing.example.net/']);
-DB::table('tbladdonmodules')->insert([['module' => 'monlam_whmcssuite', 'setting' => 'version', 'value' => '0.3.5'], ['module' => 'monlam_whmcssuite', 'setting' => 'access', 'value' => '1']]);
+DB::table('tbladdonmodules')->insert([['module' => 'monlam_studio_whmcs', 'setting' => 'version', 'value' => '0.3.5'], ['module' => 'monlam_studio_whmcs', 'setting' => 'access', 'value' => '1']]);
 DB::table('tbladmins')->insert([['id' => 1, 'roleid' => 1], ['id' => 2, 'roleid' => 2]]);
 DB::table('tblproducts')->insert(['id' => 1, 'name' => 'Business Hosting']);
 $in = function (int $days) { return date('Y-m-d', strtotime(sprintf("%+d days", $days))); };
@@ -67,36 +67,36 @@ $http = function (string $path, ?string $body, array $headers = [], string $meth
     $r = curl_exec($c);
     return [curl_getinfo($c, CURLINFO_HTTP_CODE), $r, curl_getinfo($c, CURLINFO_CONTENT_TYPE)];
 };
-$api = '/modules/addons/monlam_whmcssuite/billing.php';
+$api = '/modules/addons/monlam_studio_whmcs/billing.php';
 $raw = function (string $body, string $method = 'POST') use ($http, $api) { $r = $http($api, $body, ['Content-Type: application/json'], $method); return [$r[0], json_decode($r[1], true)]; };
 $key = function (int $id): string { return decrypt(substr(DB::table('mod_monlam_sitekeys')->where('serviceid', $id)->value('sitekey'), 3)); };
 $ask = function (string $domain, string $k, ?int $ts = null) use ($raw) { $ts = $ts ?? time(); return $raw(json_encode(['v' => 1, 'domain' => $domain, 'ts' => $ts, 'sig' => hash_hmac('sha256', "$domain\n$ts", $k)])); };
 $err = function (string $code, int $status) { return [$status, ['ok' => false, 'error' => $code]]; };
 $admin = function (string $query, ?array $post = null, string $cookie = 'admin=1') use ($http) { return $http('/admin/addonmodules.php?' . $query, $post === null ? null : http_build_query($post), ["Cookie: $cookie"]); };
-$tab = 'module=monlam_whmcssuite&feature=billing_due';
+$tab = 'module=monlam_studio_whmcs&feature=billing_due';
 $reset = function () { DB::table('mod_monlam_billing_hits')->delete(); };
 
 group('Upgrade');
 t('before the upgrade has run, the endpoint answers "disabled"', function () use ($ask, $err) {
     eq($err('disabled', 503), $ask('example.org', 'x'));
 });
-require "$web/modules/addons/monlam_whmcssuite/monlam_whmcssuite.php";
+require "$web/modules/addons/monlam_studio_whmcs/monlam_studio_whmcs.php";
 t('upgrade creates the tables, keeps other feature states and leaves the new feature off; repeating it is harmless', function () use ($ask, $err) {
     MonlamWhmcsSuite\Core\Kv::install();
     MonlamWhmcsSuite\Core\Kv::set('state:quick_pay', 'enabled');
-    monlam_whmcssuite_upgrade(['version' => '0.3.5']);
-    monlam_whmcssuite_upgrade(['version' => '0.3.5']);
+    monlam_studio_whmcs_upgrade(['version' => '0.3.5']);
+    monlam_studio_whmcs_upgrade(['version' => '0.3.5']);
     eq(['enabled', 'disabled', 'disabled'], array_map(['MonlamWhmcsSuite\Core\Features', 'state'], ['quick_pay', 'pause_reminders', 'billing_due']));
     eq($err('disabled', 403), $ask('example.org', 'x'));
 });
 
 group('Admin');
 t('name, tab, endpoint URL and list; keys are created and masked; enabling works', function () use ($admin, $tab, $key) {
-    $r = $admin('module=monlam_whmcssuite&feature=settings', ['token' => 'stub-token', 'mdbs_action' => 'set_state', 'feature' => 'billing_due', 'state' => 'enabled']);
+    $r = $admin('module=monlam_studio_whmcs&feature=settings', ['token' => 'stub-token', 'mdbs_action' => 'set_state', 'feature' => 'billing_due', 'state' => 'enabled']);
     ok(strpos($r[1], 'is now enabled') !== false);
     $r = $admin($tab);
     ok(strpos($r[1], '<h1>Monlam Studio WHMCS</h1>') !== false && strpos($r[1], 'Monlam WHMCS Suite') === false, 'name');
-    ok(strpos($r[1], 'https://billing.example.net/modules/addons/monlam_whmcssuite/billing.php') !== false, 'endpoint');
+    ok(strpos($r[1], 'https://billing.example.net/modules/addons/monlam_studio_whmcs/billing.php') !== false, 'endpoint');
     ok(strpos($r[1], 'suspended.org') !== false && strpos($r[1], 'gone.org') === false, 'only active and suspended');
     ok((bool) preg_match('/^[a-f0-9]{64}$/', $key(1)) && $key(1) !== $key(2), 'keys');
     ok(strpos($r[1], '&bull;</code>') === false && strpos($r[1], substr($key(1), -4) . '</code>') !== false, 'masked key');
@@ -108,8 +108,8 @@ t('search, single-service view and other tabs render', function () use ($admin, 
     $r = $admin($tab . '&service=2');
     ok(strpos($r[1], 'suspended.org') !== false && strpos($r[1], 'twice.org') === false);
     foreach (['overview', 'settings', 'logs', 'pause_reminders'] as $f) {
-        $r = $admin('module=monlam_whmcssuite&feature=' . $f);
-        ok($r[0] === 200 && strpos($r[1], 'unexpected error') === false && strpos($r[1], 'v0.4.0') !== false, $f);
+        $r = $admin('module=monlam_studio_whmcs&feature=' . $f);
+        ok($r[0] === 200 && strpos($r[1], 'unexpected error') === false && strpos($r[1], 'v0.5.0') !== false, $f);
     }
 });
 t('changes need the token, addon access and the permission', function () use ($admin, $tab) {
@@ -228,8 +228,65 @@ t('daily cron removes old counters', function () {
     MonlamWhmcsSuite\Core\Hooks::dailyCron();
     ok(!DB::table('mod_monlam_billing_hits')->where('bucket', 'old')->exists() && DB::table('mod_monlam_billing_hits')->count() > 0);
 });
+group('Move from the old folder (monlam_whmcssuite)');
+$old = "$web/modules/addons/monlam_whmcssuite";
+$settings = function (string $module): array { return DB::table('tbladdonmodules')->where('module', $module)->orderBy('setting')->pluck('value', 'setting')->all(); };
+$kept = function () use ($key): array {
+    return [$key(1), DB::table('mod_md_quickpay_kv')->pluck('v', 'k')->all(), DB::table('mod_md_bsuite_kv')->where('k', 'like', 'state:%')->pluck('v', 'k')->all()];
+};
+t('activation is refused while the old folder still holds the old code', function () use ($old, $settings) {
+    DB::table('tbladdonmodules')->delete();
+    foreach (['version' => '0.3.5', 'access' => '1,3', 'expiry_days' => '14', 'allow_test_keys' => ''] as $name => $value) {
+        DB::table('tbladdonmodules')->insert(['module' => 'monlam_whmcssuite', 'setting' => $name, 'value' => $value]);
+    }
+    $stub = file_get_contents("$old/hooks.php");
+    file_put_contents("$old/hooks.php", '<?php // old code');
+    $r = monlam_studio_whmcs_activate();
+    file_put_contents("$old/hooks.php", $stub);
+    eq('error', $r['status']);
+    eq([], $settings('monlam_studio_whmcs'));
+});
+t('activation copies fields and access roles, keeps secrets, site keys and feature states, and never overwrites', function () use ($settings, $kept, $web) {
+    $before = $kept();
+    $whatsapp = "$web/modules/addons/lknhooknotification/src/Notifications";
+    mkdir($whatsapp, 0777, true);
+    $r = monlam_studio_whmcs_activate();
+    eq('success', $r['status'], $r['description']);
+    ok(strpos((string) @file_get_contents("$whatsapp/Custom/MonlamLateInvoiceNotifications.php"), '/monlam_studio_whmcs/features/') !== false, 'WhatsApp adapter points to the new folder');
+    eq(['access' => '1,3', 'allow_test_keys' => '', 'expiry_days' => '14'], $settings('monlam_studio_whmcs'));
+    DB::table('tbladdonmodules')->where('module', 'monlam_studio_whmcs')->where('setting', 'expiry_days')->update(['value' => '30']);
+    monlam_studio_whmcs_activate();
+    eq('30', $settings('monlam_studio_whmcs')['expiry_days']);
+    eq($before, $kept());
+});
+t('old addresses answer like the new ones, before and after the old entry is deactivated', function () use ($http, $reset, $key) {
+    DB::table('mod_monlam_sitekeys')->where('serviceid', 1)->update(['mode' => 'always']);
+    $token = MonlamWhmcsSuite\QuickPay\TokenService::tokenFor(100, 10); // invoice 100 is paid
+    $body = '{"event":"some.other_event"}';
+    $signature = hash_hmac('sha256', $body, MonlamWhmcsSuite\QuickPay\Secrets::get('webhook_secret'));
+    foreach (['old entry active', 'old entry deactivated'] as $phase) {
+        $reset();
+        foreach (['/modules/addons/monlam_studio_whmcs', '/modules/addons/monlam_whmcssuite'] as $dir) {
+            $r = $http("$dir/pay.php?token=$token", null);
+            ok($r[0] === 200 && strpos($r[1], 'already been paid') !== false, "$phase: $dir/pay.php answered {$r[0]}");
+            eq(401, $http("$dir/webhook.php", $body, ['X-Razorpay-Signature: wrong'])[0], "$phase: $dir/webhook.php, bad signature");
+            eq(200, $http("$dir/webhook.php", $body, ["X-Razorpay-Signature: $signature", 'Content-Type: application/json'])[0], "$phase: $dir/webhook.php, signed");
+            $ts = time();
+            $r = $http("$dir/billing.php", json_encode(['v' => 1, 'domain' => 'example.org', 'ts' => $ts, 'sig' => hash_hmac('sha256', "example.org\n$ts", $key(1))]));
+            ok($r[0] === 200 && json_decode($r[1], true)['show'] === true, "$phase: $dir/billing.php answered {$r[0]}");
+        }
+        DB::table('tbladdonmodules')->where('module', 'monlam_whmcssuite')->delete();
+    }
+});
+t('the old folder registers no hooks; its entry can be deactivated but not activated', function () use ($old) {
+    $GLOBALS['stub_hooks'] = [];
+    require "$old/hooks.php";
+    require "$old/monlam_whmcssuite.php";
+    eq([], $GLOBALS['stub_hooks']);
+    eq(['error', 'success'], [monlam_whmcssuite_activate()['status'], monlam_whmcssuite_deactivate()['status']]);
+});
 $log = (string) file_get_contents("$web/server.log");
 t('no PHP warnings on the server', function () use ($log) {
-    ok(!preg_match('/PHP (Warning|Notice|Deprecated|Fatal)[^\n]*monlam_whmcssuite[^\n]*/', $log, $m), $m[0] ?? '');
+    ok(!preg_match('/PHP (Warning|Notice|Deprecated|Fatal)[^\n]*monlam_studio_whmcs[^\n]*/', $log, $m), $m[0] ?? '');
 });
 finish();

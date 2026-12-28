@@ -8,7 +8,7 @@ use MonlamWhmcsSuite\QuickPay\Services;
 use MonlamWhmcsSuite\QuickPay\Settings;
 use WHMCS\Database\Capsule;
 
-if (\WHMCS\Config\Setting::getValue('AddonModulesHooks') !== 'monlam_whmcssuite') {
+if (\WHMCS\Config\Setting::getValue('AddonModulesHooks') !== 'monlam_studio_whmcs') {
     fwrite(STDERR, "Addon not activated before boot; run tests/run-runtime.ps1\n");
     exit(2);
 }
@@ -238,8 +238,8 @@ t('non-POST -> 405; oversized body -> 413', function () {
 });
 t('module inactive (deactivated) -> 503, never processes', function () use ($paidLink, $tx) {
     [, $link, $pid] = $paidLink('160.00');
-    $rows = Capsule::table('tbladdonmodules')->where('module', 'monlam_whmcssuite')->get();
-    Capsule::table('tbladdonmodules')->where('module', 'monlam_whmcssuite')->delete();
+    $rows = Capsule::table('tbladdonmodules')->where('module', 'monlam_studio_whmcs')->get();
+    Capsule::table('tbladdonmodules')->where('module', 'monlam_studio_whmcs')->delete();
     Settings::flush();
     $r = Sc::event('payment_link.paid', $link->rzp_link_id, $pid);
     foreach ($rows as $row) {
@@ -578,7 +578,7 @@ Sc::fresh();
 Fixtures::resetModuleData();
 Fixtures::purgeTestClients();
 Fixtures::purgeInrIfWeCreatedIt();
-Capsule::table('tbladdonmodules')->where('module', 'monlam_whmcssuite')->whereNotIn('setting', ['version', 'access'])->delete();
+Capsule::table('tbladdonmodules')->where('module', 'monlam_studio_whmcs')->whereNotIn('setting', ['version', 'access'])->delete();
 Settings::flush();
 finish();
 
