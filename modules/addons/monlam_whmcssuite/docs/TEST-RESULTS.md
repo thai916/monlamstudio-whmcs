@@ -62,4 +62,4 @@ No comprehensive independent security audit was performed. No real Razorpay call
 * Native automation oracle: WHMCS writes `Cron Job: Suspending/Terminating Service - Service ID: N` to the Activity Log; with the no-op test server module the status also changes. The temporary module `modules/servers/mdbstest` and every test client/product/invoice were removed after each run.
 * WHMCS 8.13.1 emits PHP 8.4 deprecation notices of its own; the test ini suppresses `E_DEPRECATED`; the suite's code produced no notices/warnings.
 ## v0.4.0: billing due date for WordPress sites
-`tests/billing_due/run.php` (contract logic, 8 tests) and `tests/billing_due/http/run.php` (endpoint, admin tab and service-page fields over real HTTP and MariaDB, 19 tests) pass on PHP 8.3. The second suite uses a **stand-in for WHMCS**, so the feature has **not** been run inside a real WHMCS yet.
+`tests/billing_due/run.php` (contract logic, 8 tests) and `tests/billing_due/http/run.php` (endpoint, admin tab and service-page fields over real HTTP and MariaDB, 20 tests) pass on PHP 8.3. The second suite uses a **stand-in for WHMCS**, so the feature has **not** been run inside a real WHMCS yet.

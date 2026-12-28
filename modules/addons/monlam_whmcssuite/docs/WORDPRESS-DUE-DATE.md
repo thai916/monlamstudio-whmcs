@@ -22,14 +22,15 @@ The Monlam Studio WordPress plugin asks WHMCS for the next due date of the hosti
 
 ## Success (HTTP 200)
 ```json
-{"ok":true,"show":true,"mode":"1_month","next_due_date":"2027-01-15","days_until_due":18,"billing_cycle":"Annually","pay_url":"https://…"}
+{"ok":true,"show":true,"mode":"1_month","next_due_date":"2027-01-15","days_until_due":18,"billing_cycle":"Annually","unpaid_invoice":true,"pay_url":"https://…"}
 ```
 
 * `show`: always true for `always`; for `1_month` when `days_until_due` ≤ 31; for `2_months` when ≤ 62; otherwise false.
 * `days_until_due` is negative when the date has passed. It counts calendar days in the WHMCS time zone.
 * `next_due_date` and `days_until_due` are null for free and one-time services. With `always`, `show` is still true then.
-* `pay_url`: the oldest unpaid invoice of the service, else the client area's services page; null if the WHMCS System URL is not HTTPS. The client logs in there as usual.
-* With mode `off`, `show` is false and all the other values are null.
+* `unpaid_invoice`: true when at least one unpaid invoice bills this service. It does not affect `show`.
+* `pay_url`: the oldest of those invoices in the client area, where the client logs in as usual. Null when `unpaid_invoice` is false, or if the WHMCS System URL is not HTTPS.
+* With mode `off`, `show` and `unpaid_invoice` are false and the remaining values are null.
 
 ## Errors
 `{"ok":false,"error":"…"}`

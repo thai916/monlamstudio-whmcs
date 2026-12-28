@@ -81,7 +81,7 @@ final class Endpoint
 
     private static function payload(\stdClass $service, string $mode, string $today): array
     {
-        $out = ['ok' => true, 'show' => false, 'mode' => $mode, 'next_due_date' => null, 'days_until_due' => null, 'billing_cycle' => null, 'pay_url' => null];
+        $out = ['ok' => true, 'show' => false, 'mode' => $mode, 'next_due_date' => null, 'days_until_due' => null, 'billing_cycle' => null, 'unpaid_invoice' => false, 'pay_url' => null];
         if ($mode === 'off') {
             return $out; // nothing is displayed, so nothing is disclosed
         }
@@ -92,7 +92,9 @@ final class Endpoint
         $out['next_due_date'] = $due;
         $out['days_until_due'] = $days;
         $out['billing_cycle'] = $cycle === '' ? null : $cycle;
-        $out['pay_url'] = Services::payUrl($service);
+        $invoiceId = Services::oldestUnpaidInvoice($service);
+        $out['unpaid_invoice'] = $invoiceId > 0;
+        $out['pay_url'] = $invoiceId > 0 ? Urls::invoice($invoiceId) : null;
         return $out;
     }
 

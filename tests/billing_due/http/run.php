@@ -133,7 +133,15 @@ t('service page: shows key and mode, saves the mode, hides both without addon ac
 });
 
 group('Endpoint');
-$off = ['ok' => true, 'show' => false, 'mode' => 'off', 'next_due_date' => null, 'days_until_due' => null, 'billing_cycle' => null, 'pay_url' => null];
+t('an unpaid invoice is reported without a link when the System URL is not HTTPS', function () use ($ask, $key) {
+    DB::table('mod_monlam_sitekeys')->where('serviceid', 1)->update(['mode' => 'always']);
+    DB::table('tblconfiguration')->update(['value' => 'http://billing.example.net']);
+    $r = $ask('example.org', $key(1))[1];
+    DB::table('tblconfiguration')->update(['value' => 'https://billing.example.net/']);
+    DB::table('mod_monlam_sitekeys')->where('serviceid', 1)->update(['mode' => null]);
+    eq([true, null], [$r['unpaid_invoice'], $r['pay_url']]);
+});
+$off = ['ok' => true, 'show' => false, 'mode' => 'off', 'next_due_date' => null, 'days_until_due' => null, 'billing_cycle' => null, 'unpaid_invoice' => false, 'pay_url' => null];
 t('mode off (the default): 200 with show=false, last seen updated', function () use ($ask, $key, $off) {
     eq([200, $off], $ask('example.org', $key(1)));
     ok(DB::table('mod_monlam_sitekeys')->where('serviceid', 1)->value('last_seen_at') !== null);
@@ -146,11 +154,11 @@ t('the answer is clean JSON although WHMCS printed something while booting', fun
 t('global default applies; date, days, cycle and the OLDEST unpaid hosting invoice', function () use ($admin, $tab, $ask, $key, $in) {
     ok(strpos($admin($tab, ['token' => 'stub-token', 'monlam_billing_action' => 'set_default', 'mode' => '1_month'])[1], 'Global default saved') !== false);
     eq([200, ['ok' => true, 'show' => true, 'mode' => '1_month', 'next_due_date' => $in(20), 'days_until_due' => 20, 'billing_cycle' => 'Annually',
-        'pay_url' => 'https://billing.example.net/viewinvoice.php?id=102']], $ask('example.org', $key(1)));
+        'unpaid_invoice' => true, 'pay_url' => 'https://billing.example.net/viewinvoice.php?id=102']], $ask('example.org', $key(1)));
 });
-t('per-service setting wins over the default; suspended and overdue works; services page without an unpaid invoice', function () use ($admin, $tab, $ask, $key, $in) {
+t('per-service setting wins over the default; suspended and overdue works; no pay_url without an unpaid invoice', function () use ($admin, $tab, $ask, $key, $in) {
     eq([200, ['ok' => true, 'show' => true, 'mode' => '1_month', 'next_due_date' => $in(-3), 'days_until_due' => -3, 'billing_cycle' => 'Monthly',
-        'pay_url' => 'https://billing.example.net/clientarea.php?action=services']], $ask('suspended.org', $key(2)));
+        'unpaid_invoice' => false, 'pay_url' => null]], $ask('suspended.org', $key(2)));
     $admin($tab, ['token' => 'stub-token', 'monlam_billing_action' => 'set_mode', 'service' => 2, 'mode' => 'off']);
     eq('off', $ask('suspended.org', $key(2))[1]['mode']);
     $r = $ask('notexample.org', $key(5))[1];

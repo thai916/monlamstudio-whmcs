@@ -198,18 +198,13 @@ final class Services
         return $out;
     }
 
-    /** Client-area link to the oldest unpaid invoice of the service, else the services page. HTTPS only. */
-    public static function payUrl(\stdClass $service): ?string
+    /** Id of the oldest unpaid invoice that bills this service, or 0. */
+    public static function oldestUnpaidInvoice(\stdClass $service): int
     {
-        $base = Urls::system();
-        if (stripos($base, 'https://') !== 0) {
-            return null;
-        }
-        $invoiceId = (int) Capsule::table('tblinvoiceitems')->join('tblinvoices', 'tblinvoices.id', '=', 'tblinvoiceitems.invoiceid')
+        return (int) Capsule::table('tblinvoiceitems')->join('tblinvoices', 'tblinvoices.id', '=', 'tblinvoiceitems.invoiceid')
             ->where('tblinvoiceitems.type', 'Hosting')->where('tblinvoiceitems.relid', (int) $service->id)
             ->where('tblinvoices.userid', (int) $service->userid)->where('tblinvoices.status', 'Unpaid')
             ->orderBy('tblinvoices.duedate')->orderBy('tblinvoices.id')->value('tblinvoices.id');
-        return $base . ($invoiceId > 0 ? '/viewinvoice.php?id=' . $invoiceId : '/clientarea.php?action=services');
     }
 }
 
@@ -219,6 +214,13 @@ final class Urls
     {
         $ssl = trim((string) \WHMCS\Config\Setting::getValue('SystemSSLURL'));
         return rtrim($ssl !== '' ? $ssl : trim((string) \WHMCS\Config\Setting::getValue('SystemURL')), '/');
+    }
+
+    /** Client-area invoice page, or null when the System URL is not HTTPS. */
+    public static function invoice(int $invoiceId): ?string
+    {
+        $base = self::system();
+        return stripos($base, 'https://') === 0 ? $base . '/viewinvoice.php?id=' . $invoiceId : null;
     }
 
     public static function endpoint(): string
