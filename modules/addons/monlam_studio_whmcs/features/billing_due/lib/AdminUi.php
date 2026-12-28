@@ -109,6 +109,10 @@ JS;
                 Pairing::setEnabled($on);
                 Log::activity('automatic pairing switched ' . ($on ? 'on' : 'off') . ' by admin #' . Access::adminId());
                 return ['success', 'Automatic pairing is now ' . ($on ? 'on.' : 'off.')];
+            case 'set_products':
+                Products::set(is_array($in['products'] ?? null) ? $in['products'] : []);
+                Log::activity('products that count set to [' . implode(', ', Products::ticked()) . '] by admin #' . Access::adminId());
+                return ['success', 'Products saved.'];
             case 'set_default':
                 if (!Contract::isMode($mode)) {
                     return ['danger', 'Unknown display setting.'];
@@ -146,14 +150,33 @@ JS;
             . '<tr><td><strong>Global default</strong><br><span class="text-muted small">Used by services without their own setting</span></td><td><form method="post" class="form-inline">'
             . self::hidden(['token' => self::csrf(), 'monlam_billing_action' => 'set_default']) . self::modeSelect('mode', Modes::globalDefault(), false)
             . ' <button type="submit" class="btn btn-primary btn-sm">Save</button></form></td></tr></tbody></table>';
-        return $out . self::pairing() . self::serviceList($base) . self::copyScript();
+        return $out . self::products() . self::pairing() . self::serviceList($base) . self::copyScript();
+    }
+
+    private static function products(): string
+    {
+        $ticked = Products::ticked();
+        $used = [];
+        foreach (Capsule::table('tblhosting')->whereIn('domainstatus', Services::STATUSES)->get(['packageid']) as $row) {
+            $used[(int) $row->packageid] = ($used[(int) $row->packageid] ?? 0) + 1;
+        }
+        $h = '<h4>Products that count</h4><p>Tick your hosting and AMC products. A domain with several services then gets one message, from the ticked ones: '
+            . 'an unpaid invoice first, otherwise the nearest due date. Everything else, such as domain renewals or one-off work, is ignored.'
+            . ($ticked === [] ? ' <strong>Nothing is ticked yet</strong>, so a domain with several services cannot pair automatically.' : '') . '</p>'
+            . '<form method="post" style="margin-bottom:15px">' . self::hidden(['token' => self::csrf(), 'monlam_billing_action' => 'set_products']);
+        foreach (Capsule::table('tblproducts')->orderBy('name')->orderBy('id')->get(['id', 'name']) as $product) {
+            $id = (int) $product->id;
+            $h .= '<label style="display:block;font-weight:normal"><input type="checkbox" name="products[]" value="' . $id . '"' . (in_array($id, $ticked, true) ? ' checked' : '') . '> '
+                . self::e($product->name) . ' <span class="text-muted small">(' . (int) ($used[$id] ?? 0) . ' Active or Suspended)</span></label>';
+        }
+        return $h . '<button type="submit" class="btn btn-primary btn-sm">Save products</button></form>';
     }
 
     private static function pairing(): string
     {
         $on = Pairing::enabled();
         $h = '<h4>Automatic pairing</h4><p>Lets the WordPress plugin fetch its own site key, so nothing has to be copied. WHMCS calls the domain back first, '
-            . 'and only answers for a domain that has exactly one Active or Suspended service.</p>'
+            . 'and only answers for a domain with an Active or Suspended service (several are fine once the products that count are ticked, if they belong to one client).</p>'
             . '<form method="post" class="form-inline" style="margin-bottom:10px">' . self::hidden(['token' => self::csrf(), 'monlam_billing_action' => 'set_pairing', 'pairing' => $on ? '0' : '1'])
             . '<span class="label label-' . ($on ? 'success">On' : 'default">Off') . '</span> <button type="submit" class="btn btn-' . ($on ? 'default' : 'primary') . ' btn-sm">'
             . ($on ? 'Switch off' : 'Switch on') . '</button></form>';
@@ -183,7 +206,7 @@ JS;
     {
         $reasons = [
             'not_found' => 'No Active or Suspended service has this domain. Correct the domain on the service, or paste the key by hand.',
-            'ambiguous' => 'More than one service has this domain. Paste the key by hand.',
+            'ambiguous' => 'More than one service has this domain. Tick the products that count, or paste the key by hand.',
             'confirm_failed' => 'WHMCS could not confirm the site (firewall, security plugin, maintenance mode or an old plugin).',
             'stale_request' => 'The site\'s clock is wrong.',
             'disabled' => 'WHMCS could not hand out the key.',

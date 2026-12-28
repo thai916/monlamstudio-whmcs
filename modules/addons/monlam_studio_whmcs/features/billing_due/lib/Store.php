@@ -193,15 +193,37 @@ final class RateLimiter
     }
 }
 
+/** The products whose services count when a domain has several (hosting and AMC, not domain renewals or one-off work). */
+final class Products
+{
+    const KV = 'billing_due:products';
+
+    /** @return int[] empty = not chosen yet: every service counts and the site key alone says which one is asking */
+    public static function ticked(): array
+    {
+        return array_values(array_filter(array_map('intval', explode(',', Kv::get(self::KV, '')))));
+    }
+
+    public static function set(array $ids): void
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $ids))));
+        sort($ids);
+        Kv::set(self::KV, implode(',', $ids));
+    }
+}
+
 final class Services
 {
     const STATUSES = ['Active', 'Suspended'];
 
-    /** @return \stdClass[] every Active or Suspended service on this (already normalised) domain */
-    public static function forDomain(string $domain): array
+    /** @return \stdClass[] every service on this (already normalised) domain, Active or Suspended unless $anyStatus */
+    public static function forDomain(string $domain, bool $anyStatus = false): array
     {
-        $rows = Capsule::table('tblhosting')->whereIn('domainstatus', self::STATUSES)->where('domain', 'like', '%' . $domain . '%')
-            ->orderBy('id')->get(['id', 'userid', 'domain', 'nextduedate', 'billingcycle']);
+        $query = Capsule::table('tblhosting')->where('domain', 'like', '%' . $domain . '%');
+        if (!$anyStatus) {
+            $query->whereIn('domainstatus', self::STATUSES);
+        }
+        $rows = $query->orderBy('id')->get(['id', 'userid', 'packageid', 'domain', 'domainstatus', 'nextduedate', 'billingcycle']);
         $out = [];
         foreach ($rows as $row) {
             if (Contract::normaliseDomain((string) $row->domain) === $domain) {
@@ -209,6 +231,15 @@ final class Services
             }
         }
         return $out;
+    }
+
+    /** @return \stdClass[] those whose product is ticked; all of them while nothing is ticked */
+    public static function counted(array $services): array
+    {
+        $ticked = Products::ticked();
+        return $ticked === [] ? $services : array_values(array_filter($services, function ($s) use ($ticked) {
+            return in_array((int) $s->packageid, $ticked, true);
+        }));
     }
 
     /** Id of the oldest unpaid invoice that bills this service, or 0. */

@@ -22,11 +22,22 @@ Switch it on under **WordPress Due Dates ▸ Automatic pairing** (it is off by d
 | `stale_request` | 401 | `ts` is more than 300 seconds off |
 | `disabled` | 403 | automatic pairing or the feature is switched off (503 if WHMCS itself fails) |
 | `not_found` | 404 | no Active or Suspended service has this domain |
-| `ambiguous` | 409 | more than one such service has it |
+| `ambiguous` | 409 | more than one such service has it and "Products that count" does not settle it |
 | `confirm_failed` | 424 | the site did not prove it sent the request |
 | `rate_limited` | 429 | in a clock hour, more than 6 attempts for one domain from one address, 20 for one domain, or 200 from one address |
 
 WHMCS calls only public IP addresses, over HTTPS with certificate verification, to the address it checked, follows no redirect and reads at most 4 KB (5 s to connect, 12 s in total per name). A site that resolves to a private address, for example one on the WHMCS server's own internal network, cannot pair and needs its key pasted. WordPress installed in a subdirectory cannot pair either, because only the domain is sent.
+
+## Domains with several services
+Under **Products that count**, tick the hosting and AMC products. Then, for a domain:
+
+* Only Active or Suspended services of ticked products are considered, of the client whose key signed the request. Services set to Off are left out.
+* One answer is given: a service that currently shows a message first, then one with an unpaid invoice (earliest invoice first), then the nearest due date.
+* The site key only identifies the client and domain. The site keeps its key while the answering service changes, also after the service the key came from has ended, as long as the client still has an Active or Suspended service on the domain.
+* If none of the client's services on the domain is of a ticked product, the key's own service answers as before.
+* Automatic pairing works for such a domain, unless its ticked services belong to different clients.
+
+With nothing ticked, the key alone decides which service answers. Product addons are not counted: an AMC sold as an addon needs no tick, but its own date and invoices are not shown. A service is found only if its Domain field holds the site's domain.
 
 ## Request
 `POST https://<whmcs>/modules/addons/monlam_studio_whmcs/billing.php` with a JSON body:

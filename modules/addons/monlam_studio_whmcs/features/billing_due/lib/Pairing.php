@@ -94,14 +94,18 @@ final class Pairing
         if (!Contract::isFresh($request['ts'], $now)) {
             return self::refuse('stale_request', $now, $domain, 0, '');
         }
-        $services = Services::forDomain($domain);
+        $onDomain = Services::forDomain($domain);
+        $services = Services::counted($onDomain);
         if ($services === []) {
-            return self::refuse('not_found', $now, $domain, 0, '');
+            return self::refuse('not_found', $now, $domain, 0, $onDomain === [] ? '' : 'the services on this domain are not of a ticked product: ' . self::ids($onDomain));
         }
-        if (count($services) > 1) {
-            return self::refuse('ambiguous', $now, $domain, 0, implode(', ', array_map(function ($s) { return '#' . (int) $s->id; }, $services)));
+        // With products ticked, one client's services share one answer; without, or across clients, a person has to choose.
+        $clients = array_unique(array_map(function ($s) { return (int) $s->userid; }, $services));
+        if (count($services) > 1 && (Products::ticked() === [] || count($clients) > 1)) {
+            return self::refuse('ambiguous', $now, $domain, 0, self::ids($services));
         }
-        $serviceId = (int) $services[0]->id;
+        $shown = array_values(array_filter($services, function ($s) { return Modes::effective(SiteKeys::row((int) $s->id)) !== 'off'; }));
+        $serviceId = (int) ($shown[0] ?? $services[0])->id;
         $why = $confirm === null ? Callback::confirm($domain, $request['challenge']) : $confirm($domain, $request['challenge']);
         if ($why !== '') {
             return self::refuse('confirm_failed', $now, $domain, $serviceId, $why);
@@ -116,6 +120,11 @@ final class Pairing
         Attempts::connected($domain, $serviceId, $now);
         Log::activity('automatic pairing: ' . $domain . ' connected to service #' . $serviceId);
         return [200, ['ok' => true, 'domain' => $domain, 'endpoint' => Urls::endpoint(), 'site_key' => $key]];
+    }
+
+    private static function ids(array $services): string
+    {
+        return implode(', ', array_map(function ($s) { return '#' . (int) $s->id; }, $services));
     }
 
     /** @param int|null $serviceId null = do not list the attempt on the admin page */

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0] - Development Preview
+
+Tested against a stand-in for WHMCS; not yet run in a WHMCS install.
+
+### Added
+- **Products that count** (WordPress Due Dates tab): tick the hosting and AMC products. A domain with several services of one client can then pair, and its site shows the most urgent of the ticked services. Nothing changes until something is ticked.
+
 ## [0.7.1] - Development Preview
 
 Tested against a stand-in for WHMCS; not yet run in a WHMCS install.
