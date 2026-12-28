@@ -9,6 +9,7 @@
 namespace MonlamStudioWhmcs\BillingDue;
 
 use MonlamStudioWhmcs\Core\Features;
+use WHMCS\Database\Capsule;
 
 if (!defined('WHMCS')) {
     die('This file cannot be accessed directly');
@@ -57,10 +58,11 @@ final class Endpoint
         if ($services === []) {
             return self::refuse('not_found', $now, $domain);
         }
-        // Two services can share a domain (e.g. an old and a new plan); the key says which one is asking.
+        // The key says which client is asking. Once products are ticked, a key from an ended service of the domain still identifies them.
+        $combine = Products::ticked() !== [];
         $service = null;
         $row = null;
-        foreach ($services as $candidate) {
+        foreach ($combine ? Services::forDomain($domain, true) : $services as $candidate) {
             $row = SiteKeys::row((int) $candidate->id);
             if ($row !== null && Contract::verify($domain, $request['ts'], $request['sig'], SiteKeys::plain($row))) {
                 $service = $candidate;
@@ -70,13 +72,55 @@ final class Endpoint
         if ($service === null) {
             return self::refuse('bad_signature', $now, $domain);
         }
+        // Only this client's services: another client's invoice must never be shown.
+        $own = array_values(array_filter($services, function ($s) use ($service) {
+            return (int) $s->userid === (int) $service->userid;
+        }));
+        if ($own === []) {
+            return self::refuse('bad_signature', $now, $domain);
+        }
         // Counted per IP and service together: many client sites share one hosting server's IP address.
         if (!RateLimiter::hit('request|' . RateLimiter::clientIp() . '|' . $service->id, self::REQUESTS_PER_HOUR, 3600, $now)) {
             return self::refuse('rate_limited', $now, $domain);
         }
-        $payload = self::payload($service, Modes::effective($row), date('Y-m-d', $now));
+        $today = date('Y-m-d', $now);
+        $counted = $combine ? Services::counted($own) : [];
+        if ($counted !== []) {
+            $payload = self::mostUrgent($counted, $today);
+        } elseif (in_array($service->domainstatus, Services::STATUSES, true)) {
+            $payload = self::payload($service, Modes::effective($row), $today); // the key's own service
+        } else {
+            return self::refuse('bad_signature', $now, $domain);
+        }
         SiteKeys::touch((int) $service->id);
         return [200, $payload];
+    }
+
+    /**
+     * One answer for several services: one that shows a message first, then one with an unpaid invoice (earliest invoice first),
+     * then the nearest due date. Services set to Off are left out; when all are Off, the answer is "off".
+     */
+    private static function mostUrgent(array $services, string $today): array
+    {
+        $best = null;
+        $bestRank = null;
+        foreach ($services as $service) {
+            $mode = Modes::effective(SiteKeys::row((int) $service->id));
+            if ($mode === 'off') {
+                continue;
+            }
+            $payload = self::payload($service, $mode, $today);
+            $invoiceDue = '9999-99-99';
+            if ($payload['unpaid_invoice']) {
+                $invoiceDue = (string) Capsule::table('tblinvoices')->where('id', Services::oldestUnpaidInvoice($service))->value('duedate');
+            }
+            $rank = [$payload['show'] ? 0 : 1, $payload['unpaid_invoice'] ? 0 : 1, $invoiceDue, $payload['next_due_date'] ?? '9999-99-99', (int) $service->id];
+            if ($bestRank === null || $rank < $bestRank) {
+                $best = $payload;
+                $bestRank = $rank;
+            }
+        }
+        return $best ?? self::payload($services[0], 'off', $today);
     }
 
     private static function payload(\stdClass $service, string $mode, string $today): array
@@ -88,12 +132,12 @@ final class Endpoint
         $cycle = trim((string) $service->billingcycle);
         $due = Contract::dueDate($service->nextduedate, $cycle);
         $days = $due === null ? null : Contract::daysUntil($due, $today);
-        $out['show'] = Contract::show($mode, $days);
         $out['next_due_date'] = $due;
         $out['days_until_due'] = $days;
         $out['billing_cycle'] = $cycle === '' ? null : $cycle;
         $invoiceId = Services::oldestUnpaidInvoice($service);
         $out['unpaid_invoice'] = $invoiceId > 0;
+        $out['show'] = Contract::show($mode, $days, $cycle, $invoiceId > 0);
         $out['pay_url'] = $invoiceId > 0 ? Urls::payInvoice($invoiceId) : null;
         return $out;
     }

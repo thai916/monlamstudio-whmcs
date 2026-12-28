@@ -70,4 +70,14 @@ t('show follows the mode and its window', function () {
     eq([false, false], [Contract::show('off', 1), Contract::show('nonsense', 1)]);
 });
 
+group('Monthly services');
+t('in the window modes a monthly service is shown only while an invoice is unpaid', function () {
+    foreach (['1_month', '2_months'] as $mode) {
+        eq([false, true, false], [Contract::show($mode, 20, 'Monthly', false), Contract::show($mode, 20, 'Monthly', true), Contract::show($mode, 90, 'Monthly', true)], $mode);
+        foreach (['Quarterly', 'Semi-Annually', 'Annually'] as $cycle) {
+            ok(Contract::show($mode, 20, $cycle, false), "$mode $cycle");
+        }
+    }
+    eq([true, false], [Contract::show('always', 20, 'Monthly', false), Contract::show('off', 20, 'Monthly', true)]);
+});
 finish();

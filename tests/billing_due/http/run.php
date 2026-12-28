@@ -109,7 +109,7 @@ t('search, single-service view and other tabs render', function () use ($admin, 
     ok(strpos($r[1], 'suspended.org') !== false && strpos($r[1], 'twice.org') === false);
     foreach (['overview', 'settings', 'logs', 'pause_reminders'] as $f) {
         $r = $admin('module=monlam_studio_whmcs&feature=' . $f);
-        ok($r[0] === 200 && strpos($r[1], 'unexpected error') === false && strpos($r[1], 'v0.6.2') !== false, $f);
+        ok($r[0] === 200 && strpos($r[1], 'unexpected error') === false && strpos($r[1], 'v0.8.1') !== false, $f);
     }
 });
 t('changes need the token, addon access and the permission', function () use ($admin, $tab) {
@@ -156,8 +156,21 @@ t('global default applies; date, days, cycle and the OLDEST unpaid hosting invoi
     eq([200, ['ok' => true, 'show' => true, 'mode' => '1_month', 'next_due_date' => $in(20), 'days_until_due' => 20, 'billing_cycle' => 'Annually',
         'unpaid_invoice' => true, 'pay_url' => 'https://billing.example.net/viewinvoice.php?id=102']], $ask('example.org', $key(1)));
 });
+t('a monthly service stops showing once no invoice is unpaid; paid, cancelled and refunded never count, also on a shared invoice', function () use ($ask, $key, $inv) {
+    $show = function () use ($ask, $key) { $r = $ask('suspended.org', $key(2))[1]; return [$r['show'], $r['unpaid_invoice'], $r['pay_url'] !== null]; };
+    eq([false, false, false], $show());
+    $inv(200, 11, 'Unpaid', date('Y-m-d'), 2);
+    DB::table('tblinvoiceitems')->insert(['invoiceid' => 200, 'userid' => 11, 'type' => 'Hosting', 'relid' => 999]); // one invoice, two services
+    eq([true, true, true], $show());
+    foreach (['Paid', 'Cancelled', 'Refunded'] as $status) {
+        DB::table('tblinvoices')->where('id', 200)->update(['status' => $status]);
+        eq([false, false, false], $show(), $status);
+    }
+    DB::table('tblinvoiceitems')->where('invoiceid', 200)->delete();
+    DB::table('tblinvoices')->where('id', 200)->delete();
+});
 t('per-service setting wins over the default; suspended and overdue works; no pay_url without an unpaid invoice', function () use ($admin, $tab, $ask, $key, $in) {
-    eq([200, ['ok' => true, 'show' => true, 'mode' => '1_month', 'next_due_date' => $in(-3), 'days_until_due' => -3, 'billing_cycle' => 'Monthly',
+    eq([200, ['ok' => true, 'show' => false, 'mode' => '1_month', 'next_due_date' => $in(-3), 'days_until_due' => -3, 'billing_cycle' => 'Monthly',
         'unpaid_invoice' => false, 'pay_url' => null]], $ask('suspended.org', $key(2)));
     $admin($tab, ['token' => 'stub-token', 'monlam_billing_action' => 'set_mode', 'service' => 2, 'mode' => 'off']);
     eq('off', $ask('suspended.org', $key(2))[1]['mode']);
@@ -257,6 +270,132 @@ t('daily cron removes old counters', function () {
     MonlamStudioWhmcs\Core\Features::reset();
     MonlamStudioWhmcs\Core\Hooks::dailyCron();
     ok(!DB::table('mod_monlam_billing_hits')->where('bucket', 'old')->exists() && DB::table('mod_monlam_billing_hits')->count() > 0);
+});
+group('Automatic pairing');
+$pairApi = '/modules/addons/monlam_studio_whmcs/pair.php';
+$pairBody = function (string $domain, ?int $ts = null) { return json_encode(['v' => 1, 'domain' => $domain, 'ts' => $ts ?? time(), 'challenge' => hash('sha256', 'n')]); };
+$pairHttp = function (string $body) use ($http, $pairApi) { $r = $http($pairApi, $body, ['Content-Type: application/json']); return [$r[0], json_decode($r[1], true)]; };
+$pair = function (string $domain, string $why = '', ?int $ts = null) use ($pairBody) {
+    MonlamStudioWhmcs\Core\Features::reset();
+    return MonlamStudioWhmcs\BillingDue\Pairing::respond('POST', $pairBody($domain, $ts), time(), function () use ($why) { return $why; });
+};
+$attempt = function (string $domain) { $r = DB::table('mod_monlam_pairing')->where('domain', $domain)->first(); return $r === null ? null : (array) $r; };
+t('off by default; switching it on needs the token and the permission', function () use ($admin, $tab, $pairHttp, $pairBody, $err, $reset) {
+    $reset();
+    eq($err('disabled', 403), $pairHttp($pairBody('example.org')));
+    $post = ['monlam_billing_action' => 'set_pairing', 'pairing' => '1'];
+    ok(strpos($admin($tab, $post)[1], 'Security token invalid') !== false);
+    ok(strpos($admin($tab, $post + ['token' => 'stub-token'], 'admin=1; deny=1')[1], 'You need the role permission') !== false);
+    eq($err('disabled', 403), $pairHttp($pairBody('example.org')));
+    ok(strpos($admin($tab, $post + ['token' => 'stub-token'])[1], 'Automatic pairing is now on') !== false);
+});
+t('over HTTP: clean JSON refusals, and a local name is not called', function () use ($pairHttp, $pairBody, $err, $reset, $svc, $in, $attempt) {
+    $reset();
+    eq($err('bad_request', 400), $pairHttp('{}'));
+    eq($err('stale_request', 401), $pairHttp($pairBody('example.org', time() - 400)));
+    eq($err('not_found', 404), $pairHttp($pairBody('nobody.org')));
+    eq($err('ambiguous', 409), $pairHttp($pairBody('twice.org')));
+    $svc(20, 20, 'localhost.localdomain', 'Active', $in(20), 'Monthly');
+    eq($err('confirm_failed', 424), $pairHttp($pairBody('localhost.localdomain')));
+    ok(strpos($attempt('localhost.localdomain')['detail'], 'does not resolve') !== false, $attempt('localhost.localdomain')['detail']);
+});
+t('success returns the existing key and never changes it', function () use ($pair, $key, $reset, $attempt) {
+    $reset();
+    $before = $key(1);
+    eq([200, ['ok' => true, 'domain' => 'example.org', 'endpoint' => 'https://billing.example.net/modules/addons/monlam_studio_whmcs/billing.php', 'site_key' => $before]], $pair('example.org'));
+    eq([200, $before], [$pair('example.org')[0], $key(1)]);
+    ok($attempt('example.org')['connected_at'] !== null && $attempt('example.org')['error'] === null);
+});
+t('a service without a key gets one; a failed confirmation creates none', function () use ($pair, $reset, $svc, $in, $key, $err) {
+    $reset();
+    $svc(21, 21, 'fresh.org', 'Active', $in(20), 'Monthly');
+    eq($err('confirm_failed', 424), $pair('fresh.org', 'wrong nonce'));
+    ok(!DB::table('mod_monlam_sitekeys')->where('serviceid', 21)->exists());
+    $r = $pair('fresh.org');
+    eq([200, $key(21)], [$r[0], $r[1]['site_key']]);
+});
+t('a later failure keeps the connection; the admin page lists sites and reasons', function () use ($pair, $reset, $attempt, $admin, $tab, $key) {
+    $reset();
+    $pair('example.org', 'HTTP 404');
+    ok($attempt('example.org')['connected_at'] !== null && $attempt('example.org')['error'] === 'confirm_failed');
+    $html = $admin($tab)[1];
+    foreach (['Later attempt failed', 'nobody.org', 'No Active or Suspended service has this domain', 'More than one service', 'fresh.org'] as $text) {
+        ok(strpos($html, $text) !== false, $text);
+    }
+    ok(strpos($html, $key(21) . '</td>') === false);
+});
+t('about 40 sites pair from one address; one domain is limited', function () use ($pair, $reset, $svc, $in, $err) {
+    $reset();
+    for ($i = 100; $i < 145; $i++) {
+        $svc($i, $i, "site$i.org", 'Active', $in(20), 'Monthly');
+        eq(200, $pair("site$i.org")[0], "site $i");
+    }
+    for ($i = 0; $i < 5; $i++) {
+        eq(200, $pair('site100.org')[0]);
+    }
+    eq($err('rate_limited', 429), $pair('site100.org'));
+    eq(200, $pair('site101.org')[0]);
+});
+t('products that count: one answer for a domain with several services, and pairing works for it', function () use ($pair, $reset, $admin, $tab, $ask, $key, $in, $err, $inv) {
+    $reset();
+    DB::table('tblproducts')->insert([['id' => 2, 'name' => 'AMC'], ['id' => 3, 'name' => '.COM Domain Registration']]);
+    $add = function ($id, $user, $product, $days, $cycle = 'Annually', $status = 'Active') use ($in) {
+        DB::table('tblhosting')->insert(['id' => $id, 'userid' => $user, 'packageid' => $product, 'domain' => 'multi.org', 'domainstatus' => $status, 'nextduedate' => $in($days), 'billingcycle' => $cycle]);
+    };
+    $add(300, 30, 3, 2); // domain renewal, nearest of all but not ticked
+    $add(301, 30, 1, 25);
+    $add(302, 30, 2, 12);
+    eq($err('ambiguous', 409), $pair('multi.org'));
+    ok(strpos($admin($tab, ['token' => 'stub-token', 'monlam_billing_action' => 'set_products', 'products' => ['1', '2']])[1], 'Products saved') !== false);
+    $r = $pair('multi.org');
+    eq(200, $r[0]);
+    $site = $r[1]['site_key'];
+    eq($key(301), $site);
+    $get = function () use ($ask, &$site) { $r = $ask('multi.org', $site)[1]; return [$r['days_until_due'] ?? null, $r['unpaid_invoice'] ?? null]; };
+    eq([12, false], $get(), 'nearest due date');
+    $inv(300, 30, 'Unpaid', $in(25), 301);
+    eq([25, true], $get(), 'unpaid first');
+    DB::table('tblinvoices')->where('id', 300)->update(['status' => 'Paid']);
+    DB::table('tblhosting')->where('id', 301)->update(['domainstatus' => 'Terminated']);
+    eq([12, false], $get(), 'the key keeps working after its service ended');
+    DB::table('mod_monlam_sitekeys')->where('serviceid', 302)->update(['mode' => 'off']);
+    eq('off', $ask('multi.org', $site)[1]['mode'], 'all Off');
+    $add(303, 31, 1, 5); // another client on the same domain
+    eq([null, false], $get(), 'never another client');
+    eq($err('ambiguous', 409), $pair('multi.org'));
+    DB::table('tblhosting')->where('id', 302)->update(['domainstatus' => 'Terminated']);
+    DB::table('tblhosting')->where('id', 300)->update(['domainstatus' => 'Terminated']);
+    eq($err('bad_signature', 401), $ask('multi.org', $site), 'client has nothing left there');
+    $admin($tab, ['token' => 'stub-token', 'monlam_billing_action' => 'set_products']);
+    MonlamStudioWhmcs\Core\Features::reset();
+    eq([], MonlamStudioWhmcs\BillingDue\Products::ticked());
+});
+t('free first year, and a client with only an AMC', function () use ($pair, $reset, $admin, $tab, $ask, $in) {
+    $reset();
+    $add = function ($id, $product, $domain, $due, $cycle) { DB::table('tblhosting')->insert(['id' => $id, 'userid' => 40, 'packageid' => $product, 'domain' => $domain, 'domainstatus' => 'Active', 'nextduedate' => $due, 'billingcycle' => $cycle]); };
+    $admin($tab, ['token' => 'stub-token', 'monlam_billing_action' => 'set_products', 'products' => ['1', '2']]);
+    $add(400, 1, 'free-year.org', '0000-00-00', 'Free Account');
+    $add(401, 2, 'free-year.org', $in(200), 'Annually');
+    $add(402, 2, 'amc-only.org', $in(20), 'Annually');
+    $add(403, 1, 'all-free.org', '0000-00-00', 'Free Account');
+    $add(404, 2, 'all-free.org', '0000-00-00', 'Free Account');
+    $get = function (string $domain, string $mode) use ($pair, $ask) {
+        MonlamStudioWhmcs\BillingDue\Modes::setGlobalDefault($mode);
+        $r = $ask($domain, $pair($domain)[1]['site_key'])[1];
+        return [$r['show'], $r['next_due_date']];
+    };
+    MonlamStudioWhmcs\Core\Features::reset();
+    eq([false, $in(200)], $get('free-year.org', '1_month'), 'the dated service answers, not the free one');
+    eq([true, $in(200)], $get('free-year.org', 'always'));
+    eq([true, $in(20)], $get('amc-only.org', '1_month'));
+    eq([false, null], $get('all-free.org', '1_month'));
+    eq([true, null], $get('all-free.org', 'always'));
+    MonlamStudioWhmcs\BillingDue\Modes::setGlobalDefault('1_month');
+});
+t('the log holds no key or challenge', function () {
+    foreach (DB::table('tblactivitylog')->pluck('description') as $line) {
+        ok(!preg_match('/[a-f0-9]{32}/', $line), $line);
+    }
 });
 group('Move from the old folder (monlam_whmcssuite)');
 $old = "$web/modules/addons/monlam_whmcssuite";

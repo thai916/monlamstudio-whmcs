@@ -104,6 +104,15 @@ JS;
         $mode = is_string($in['mode'] ?? null) ? $in['mode'] : '-';
         $serviceId = (int) ($in['service'] ?? 0);
         switch ((string) $in['monlam_billing_action']) {
+            case 'set_pairing':
+                $on = ($in['pairing'] ?? '') === '1';
+                Pairing::setEnabled($on);
+                Log::activity('automatic pairing switched ' . ($on ? 'on' : 'off') . ' by admin #' . Access::adminId());
+                return ['success', 'Automatic pairing is now ' . ($on ? 'on.' : 'off.')];
+            case 'set_products':
+                Products::set(is_array($in['products'] ?? null) ? $in['products'] : []);
+                Log::activity('products that count set to [' . implode(', ', Products::ticked()) . '] by admin #' . Access::adminId());
+                return ['success', 'Products saved.'];
             case 'set_default':
                 if (!Contract::isMode($mode)) {
                     return ['danger', 'Unknown display setting.'];
@@ -141,7 +150,72 @@ JS;
             . '<tr><td><strong>Global default</strong><br><span class="text-muted small">Used by services without their own setting</span></td><td><form method="post" class="form-inline">'
             . self::hidden(['token' => self::csrf(), 'monlam_billing_action' => 'set_default']) . self::modeSelect('mode', Modes::globalDefault(), false)
             . ' <button type="submit" class="btn btn-primary btn-sm">Save</button></form></td></tr></tbody></table>';
-        return $out . self::serviceList($base) . self::copyScript();
+        return $out . self::pairing() . self::serviceList($base) . self::products() . self::copyScript();
+    }
+
+    private static function products(): string
+    {
+        $ticked = Products::ticked();
+        $used = [];
+        foreach (Capsule::table('tblhosting')->whereIn('domainstatus', Services::STATUSES)->get(['packageid']) as $row) {
+            $used[(int) $row->packageid] = ($used[(int) $row->packageid] ?? 0) + 1;
+        }
+        $h = '<details style="margin-top:20px"' . ($ticked === [] ? ' open' : '') . '><summary style="display:list-item;cursor:pointer;font-size:18px;margin-bottom:10px">Products that count (' . count($ticked) . ' ticked)</summary><p>Tick your hosting and AMC products. A domain with several services then gets one message, from the ticked ones: '
+            . 'an unpaid invoice first, otherwise the nearest due date. Everything else, such as domain renewals or one-off work, is ignored.'
+            . ($ticked === [] ? ' <strong>Nothing is ticked yet</strong>, so a domain with several services cannot pair automatically.' : '') . '</p>'
+            . '<form method="post" style="margin-bottom:15px">' . self::hidden(['token' => self::csrf(), 'monlam_billing_action' => 'set_products']);
+        $products = [[], []]; // ticked first, each by name
+        foreach (Capsule::table('tblproducts')->orderBy('name')->orderBy('id')->get(['id', 'name']) as $product) {
+            $products[in_array((int) $product->id, $ticked, true) ? 0 : 1][] = $product;
+        }
+        foreach (array_merge($products[0], $products[1]) as $product) {
+            $id = (int) $product->id;
+            $h .= '<label style="display:block;font-weight:normal"><input type="checkbox" name="products[]" value="' . $id . '"' . (in_array($id, $ticked, true) ? ' checked' : '') . '> '
+                . self::e($product->name) . ' <span class="text-muted small">(' . (int) ($used[$id] ?? 0) . ' Active or Suspended)</span></label>';
+        }
+        return $h . '<button type="submit" class="btn btn-primary btn-sm">Save products</button></form></details>';
+    }
+
+    private static function pairing(): string
+    {
+        $on = Pairing::enabled();
+        $h = '<h4>Automatic pairing</h4><p>Lets the WordPress plugin fetch its own site key, so nothing has to be copied. WHMCS calls the domain back first, '
+            . 'and only answers for a domain with an Active or Suspended service (several are fine once the products that count are ticked at the bottom of this page, if they belong to one client).</p>'
+            . '<form method="post" class="form-inline" style="margin-bottom:10px">' . self::hidden(['token' => self::csrf(), 'monlam_billing_action' => 'set_pairing', 'pairing' => $on ? '0' : '1'])
+            . '<span class="label label-' . ($on ? 'success">On' : 'default">Off') . '</span> <button type="submit" class="btn btn-' . ($on ? 'default' : 'primary') . ' btn-sm">'
+            . ($on ? 'Switch off' : 'Switch on') . '</button></form>';
+        $rows = Attempts::recent(200);
+        if ($rows === []) {
+            return $h . '<p class="text-muted">No site has asked to pair yet.</p>';
+        }
+        list($connected, $failed) = Attempts::counts();
+        $h .= '<p class="text-muted small">Connected: ' . (int) $connected . '. Not connected: ' . (int) $failed . '.</p>'
+            . '<table class="table table-condensed"><thead><tr><th>Domain</th><th>Service</th><th>Result</th><th>Site last seen</th></tr></thead><tbody>';
+        foreach ($rows as $pair) {
+            $id = (int) $pair->serviceid;
+            $key = $id > 0 ? SiteKeys::row($id) : null;
+            $result = $pair->connected_at ? '<span class="label label-success">Connected</span> ' . self::e($pair->connected_at) : '';
+            if ($pair->error !== null) {
+                $result .= ($result === '' ? '' : '<br>') . '<span class="label label-danger">' . ($pair->connected_at ? 'Later attempt failed' : 'Failed') . '</span> '
+                    . self::e(self::reason((string) $pair->error)) . ' <span class="text-muted small">' . self::e($pair->error_at) . ($pair->detail ? '<br>' . self::e($pair->detail) : '') . '</span>';
+            }
+            $h .= '<tr><td>' . self::e($pair->domain) . '</td><td>'
+                . ($id > 0 ? '<a href="' . self::e(Access::adminUrl('addonmodules.php?module=' . Access::MODULE . '&feature=billing_due&service=' . $id)) . '">#' . $id . '</a>' : '')
+                . '</td><td>' . $result . '</td><td>' . ($key === null ? '' : self::lastSeen($key)) . '</td></tr>';
+        }
+        return $h . '</tbody></table>';
+    }
+
+    private static function reason(string $error): string
+    {
+        $reasons = [
+            'not_found' => 'No Active or Suspended service has this domain. Correct the domain on the service, or paste the key by hand.',
+            'ambiguous' => 'More than one service has this domain. Tick the products that count (bottom of this page), or paste the key by hand.',
+            'confirm_failed' => 'WHMCS could not confirm the site (firewall, security plugin, maintenance mode or an old plugin).',
+            'stale_request' => 'The site\'s clock is wrong.',
+            'disabled' => 'WHMCS could not hand out the key.',
+        ];
+        return $reasons[$error] ?? $error;
     }
 
     private static function serviceList(string $base): string

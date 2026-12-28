@@ -19,6 +19,8 @@ final class Contract
     const MAX_SKEW = 300;
     const MODES = ['off' => 'Off', 'always' => 'Always', '1_month' => '1 month before due date', '2_months' => '2 months before due date'];
     const WINDOW_DAYS = ['1_month' => 31, '2_months' => 62];
+    /** Cycles no longer than a window: right after payment the next date is already inside it again. Longest length in days. */
+    const SHORT_CYCLE_DAYS = ['monthly' => 31];
     const HTTP_STATUS = ['bad_request' => 400, 'stale_request' => 401, 'bad_signature' => 401, 'disabled' => 403, 'not_found' => 404, 'rate_limited' => 429];
     /** Billing cycles that never have a next due date. */
     const NO_DUE_DATE_CYCLES = ['free', 'free account', 'one time', 'onetime'];
@@ -88,11 +90,16 @@ final class Contract
         return (int) (new \DateTimeImmutable($today, $utc))->diff(new \DateTimeImmutable($dueDate, $utc))->format('%r%a');
     }
 
-    public static function show(string $mode, ?int $daysUntilDue): bool
+    /** In the window modes, a service on a short cycle is shown only while an invoice for it is unpaid. */
+    public static function show(string $mode, ?int $daysUntilDue, string $billingCycle = '', bool $unpaidInvoice = false): bool
     {
         if ($mode === 'always') {
             return true;
         }
-        return isset(self::WINDOW_DAYS[$mode]) && $daysUntilDue !== null && $daysUntilDue <= self::WINDOW_DAYS[$mode];
+        if (!isset(self::WINDOW_DAYS[$mode]) || $daysUntilDue === null || $daysUntilDue > self::WINDOW_DAYS[$mode]) {
+            return false;
+        }
+        $length = self::SHORT_CYCLE_DAYS[strtolower(trim($billingCycle))] ?? null;
+        return $unpaidInvoice || $length === null || $length > self::WINDOW_DAYS[$mode];
     }
 }

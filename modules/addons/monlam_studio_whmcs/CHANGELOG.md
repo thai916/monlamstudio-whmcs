@@ -1,5 +1,33 @@
 # Changelog
 
+## [0.8.1] - Development Preview
+
+Tested against a stand-in for WHMCS; not yet run in a WHMCS install.
+
+### Changed
+- WordPress Due Dates tab: **Products that count** is now a collapsible section at the bottom, with the ticked products first.
+
+## [0.8.0] - Development Preview
+
+Tested against a stand-in for WHMCS; not yet run in a WHMCS install.
+
+### Added
+- **Products that count** (WordPress Due Dates tab): tick the hosting and AMC products. A domain with several services of one client can then pair, and its site shows the most urgent of the ticked services. Nothing changes until something is ticked.
+
+## [0.7.1] - Development Preview
+
+Tested against a stand-in for WHMCS; not yet run in a WHMCS install.
+
+### Changed
+- Billing due date for WordPress sites: with **1 month** or **2 months before due date**, a **monthly** service is shown only while it has an unpaid invoice, so the message goes away once the invoice is paid. **Always** and longer cycles are unchanged, as are the response fields.
+
+## [0.7.0] - Development Preview
+
+Tested against a stand-in for WHMCS and simulated sites; not yet run in a WHMCS install or with the WordPress plugin.
+
+### Added
+- Automatic pairing for WordPress sites (`pair.php`): the plugin fetches its site key after WHMCS has called the domain back to confirm it. **Off** until switched on under *WordPress Due Dates*, which also lists the sites that connected or failed, and why. See docs/WORDPRESS-DUE-DATE.md.
+
 ## [0.6.2] - Development Preview
 
 Tested against a stand-in for WHMCS, together with the real 0.3.5 files; not yet run in a WHMCS install.
