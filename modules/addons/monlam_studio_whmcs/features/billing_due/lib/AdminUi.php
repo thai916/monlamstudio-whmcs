@@ -104,6 +104,11 @@ JS;
         $mode = is_string($in['mode'] ?? null) ? $in['mode'] : '-';
         $serviceId = (int) ($in['service'] ?? 0);
         switch ((string) $in['monlam_billing_action']) {
+            case 'set_pairing':
+                $on = ($in['pairing'] ?? '') === '1';
+                Pairing::setEnabled($on);
+                Log::activity('automatic pairing switched ' . ($on ? 'on' : 'off') . ' by admin #' . Access::adminId());
+                return ['success', 'Automatic pairing is now ' . ($on ? 'on.' : 'off.')];
             case 'set_default':
                 if (!Contract::isMode($mode)) {
                     return ['danger', 'Unknown display setting.'];
@@ -141,7 +146,49 @@ JS;
             . '<tr><td><strong>Global default</strong><br><span class="text-muted small">Used by services without their own setting</span></td><td><form method="post" class="form-inline">'
             . self::hidden(['token' => self::csrf(), 'monlam_billing_action' => 'set_default']) . self::modeSelect('mode', Modes::globalDefault(), false)
             . ' <button type="submit" class="btn btn-primary btn-sm">Save</button></form></td></tr></tbody></table>';
-        return $out . self::serviceList($base) . self::copyScript();
+        return $out . self::pairing() . self::serviceList($base) . self::copyScript();
+    }
+
+    private static function pairing(): string
+    {
+        $on = Pairing::enabled();
+        $h = '<h4>Automatic pairing</h4><p>Lets the WordPress plugin fetch its own site key, so nothing has to be copied. WHMCS calls the domain back first, '
+            . 'and only answers for a domain that has exactly one Active or Suspended service.</p>'
+            . '<form method="post" class="form-inline" style="margin-bottom:10px">' . self::hidden(['token' => self::csrf(), 'monlam_billing_action' => 'set_pairing', 'pairing' => $on ? '0' : '1'])
+            . '<span class="label label-' . ($on ? 'success">On' : 'default">Off') . '</span> <button type="submit" class="btn btn-' . ($on ? 'default' : 'primary') . ' btn-sm">'
+            . ($on ? 'Switch off' : 'Switch on') . '</button></form>';
+        $rows = Attempts::recent(200);
+        if ($rows === []) {
+            return $h . '<p class="text-muted">No site has asked to pair yet.</p>';
+        }
+        list($connected, $failed) = Attempts::counts();
+        $h .= '<p class="text-muted small">Connected: ' . (int) $connected . '. Not connected: ' . (int) $failed . '.</p>'
+            . '<table class="table table-condensed"><thead><tr><th>Domain</th><th>Service</th><th>Result</th><th>Site last seen</th></tr></thead><tbody>';
+        foreach ($rows as $pair) {
+            $id = (int) $pair->serviceid;
+            $key = $id > 0 ? SiteKeys::row($id) : null;
+            $result = $pair->connected_at ? '<span class="label label-success">Connected</span> ' . self::e($pair->connected_at) : '';
+            if ($pair->error !== null) {
+                $result .= ($result === '' ? '' : '<br>') . '<span class="label label-danger">' . ($pair->connected_at ? 'Later attempt failed' : 'Failed') . '</span> '
+                    . self::e(self::reason((string) $pair->error)) . ' <span class="text-muted small">' . self::e($pair->error_at) . ($pair->detail ? '<br>' . self::e($pair->detail) : '') . '</span>';
+            }
+            $h .= '<tr><td>' . self::e($pair->domain) . '</td><td>'
+                . ($id > 0 ? '<a href="' . self::e(Access::adminUrl('addonmodules.php?module=' . Access::MODULE . '&feature=billing_due&service=' . $id)) . '">#' . $id . '</a>' : '')
+                . '</td><td>' . $result . '</td><td>' . ($key === null ? '' : self::lastSeen($key)) . '</td></tr>';
+        }
+        return $h . '</tbody></table>';
+    }
+
+    private static function reason(string $error): string
+    {
+        $reasons = [
+            'not_found' => 'No Active or Suspended service has this domain. Correct the domain on the service, or paste the key by hand.',
+            'ambiguous' => 'More than one service has this domain. Paste the key by hand.',
+            'confirm_failed' => 'WHMCS could not confirm the site (firewall, security plugin, maintenance mode or an old plugin).',
+            'stale_request' => 'The site\'s clock is wrong.',
+            'disabled' => 'WHMCS could not hand out the key.',
+        ];
+        return $reasons[$error] ?? $error;
     }
 
     private static function serviceList(string $base): string

@@ -37,5 +37,6 @@ final class HookHandlers
     public static function dailyCron(): void
     {
         RateLimiter::purge();
+        Attempts::purge();
     }
 }

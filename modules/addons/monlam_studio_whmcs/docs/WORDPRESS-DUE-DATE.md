@@ -9,6 +9,25 @@ The Monlam Studio WordPress plugin asks WHMCS for the next due date of the hosti
 
 **Regenerate** replaces a key at once; the site stops getting an answer until the new key is entered there. Changes need the role permission *Configure Addon Modules*. Keys are encrypted in the database and never appear in the client area.
 
+## Automatic pairing (pairing v1)
+Switch it on under **WordPress Due Dates ▸ Automatic pairing** (it is off by default, and the feature itself must be `enabled`). The plugin then fetches its own key; nothing is copied. The same tab lists each domain that asked, whether it connected, and why not. Where pairing fails, paste the key by hand as above.
+
+1. The plugin makes a random nonce (64 hex characters) and sends `POST …/modules/addons/monlam_studio_whmcs/pair.php` with `{"v":1,"domain":"example.org","ts":1767000000,"challenge":"<sha256 hex of the nonce text>"}`.
+2. While that request waits, WHMCS sends `{"v":1,"challenge":"…"}` to `https://<domain>/?rest_route=/monlam-studio/v1/pair-confirm`, and if that fails to `https://www.<domain>/` the same way. The site answers `{"ok":true,"nonce":"…"}`.
+3. WHMCS replies `{"ok":true,"domain":"…","endpoint":"…/billing.php","site_key":"…"}`. A service that has a key keeps it.
+
+| Error | HTTP | When |
+|---|---|---|
+| `bad_request` | 400 | not POST, or a field missing or malformed |
+| `stale_request` | 401 | `ts` is more than 300 seconds off |
+| `disabled` | 403 | automatic pairing or the feature is switched off (503 if WHMCS itself fails) |
+| `not_found` | 404 | no Active or Suspended service has this domain |
+| `ambiguous` | 409 | more than one such service has it |
+| `confirm_failed` | 424 | the site did not prove it sent the request |
+| `rate_limited` | 429 | in a clock hour, more than 6 attempts for one domain from one address, 20 for one domain, or 200 from one address |
+
+WHMCS calls only public IP addresses, over HTTPS with certificate verification, to the address it checked, follows no redirect and reads at most 4 KB (5 s to connect, 12 s in total per name). A site that resolves to a private address, for example one on the WHMCS server's own internal network, cannot pair and needs its key pasted. WordPress installed in a subdirectory cannot pair either, because only the domain is sent.
+
 ## Request
 `POST https://<whmcs>/modules/addons/monlam_studio_whmcs/billing.php` with a JSON body:
 

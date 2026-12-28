@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0] - Development Preview
+
+Tested against a stand-in for WHMCS and simulated sites; not yet run in a WHMCS install or with the WordPress plugin.
+
+### Added
+- Automatic pairing for WordPress sites (`pair.php`): the plugin fetches its site key after WHMCS has called the domain back to confirm it. **Off** until switched on under *WordPress Due Dates*, which also lists the sites that connected or failed, and why. See docs/WORDPRESS-DUE-DATE.md.
+
 ## [0.6.2] - Development Preview
 
 Tested against a stand-in for WHMCS, together with the real 0.3.5 files; not yet run in a WHMCS install.

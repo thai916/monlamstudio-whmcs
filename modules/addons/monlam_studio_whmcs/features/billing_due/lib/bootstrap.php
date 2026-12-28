@@ -10,7 +10,7 @@ if (!defined('WHMCS')) {
     die('This file cannot be accessed directly');
 }
 
-foreach (['Contract', 'Store', 'Endpoint', 'AdminUi', 'HookHandlers'] as $mdbsBillingDueFile) {
+foreach (['Contract', 'Store', 'Endpoint', 'Pairing', 'AdminUi', 'HookHandlers'] as $mdbsBillingDueFile) {
     require_once __DIR__ . '/' . $mdbsBillingDueFile . '.php';
 }
 unset($mdbsBillingDueFile);

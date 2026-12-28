@@ -21,6 +21,7 @@ final class Schema
 {
     const KEYS = 'mod_monlam_sitekeys';
     const HITS = 'mod_monlam_billing_hits';
+    const PAIRS = 'mod_monlam_pairing';
 
     /** Idempotent. Never drops anything. */
     public static function install(): void
@@ -43,6 +44,17 @@ final class Schema
                 $t->unsignedInteger('window_start');
                 $t->unsignedInteger('cnt')->default(0);
                 $t->primary(['bucket', 'window_start']);
+            });
+        }
+        if (!$s->hasTable(self::PAIRS)) {
+            $s->create(self::PAIRS, function ($t) {
+                self::base($t);
+                $t->string('domain', 191)->primary();
+                $t->unsignedInteger('serviceid')->nullable();
+                $t->dateTime('connected_at')->nullable();
+                $t->string('error', 20)->nullable();
+                $t->string('detail', 255)->nullable();
+                $t->dateTime('error_at')->nullable();
             });
         }
     }

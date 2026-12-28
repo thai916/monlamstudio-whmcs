@@ -42,6 +42,7 @@ monlam_studio_whmcs/features/billing_due/lib/AdminUi.php
 monlam_studio_whmcs/features/billing_due/lib/Contract.php
 monlam_studio_whmcs/features/billing_due/lib/Endpoint.php
 monlam_studio_whmcs/features/billing_due/lib/HookHandlers.php
+monlam_studio_whmcs/features/billing_due/lib/Pairing.php
 monlam_studio_whmcs/features/billing_due/lib/Store.php
 monlam_studio_whmcs/features/billing_due/lib/bootstrap.php
 monlam_studio_whmcs/features/billing_due/lib/index.php
@@ -104,6 +105,7 @@ monlam_studio_whmcs/features/quick_pay/lib/index.php
 monlam_studio_whmcs/hooks.php
 monlam_studio_whmcs/index.php
 monlam_studio_whmcs/monlam_studio_whmcs.php
+monlam_studio_whmcs/pair.php
 monlam_studio_whmcs/pay.php
 monlam_studio_whmcs/webhook.php
 monlam_whmcssuite/billing.php

@@ -109,7 +109,7 @@ t('search, single-service view and other tabs render', function () use ($admin, 
     ok(strpos($r[1], 'suspended.org') !== false && strpos($r[1], 'twice.org') === false);
     foreach (['overview', 'settings', 'logs', 'pause_reminders'] as $f) {
         $r = $admin('module=monlam_studio_whmcs&feature=' . $f);
-        ok($r[0] === 200 && strpos($r[1], 'unexpected error') === false && strpos($r[1], 'v0.6.2') !== false, $f);
+        ok($r[0] === 200 && strpos($r[1], 'unexpected error') === false && strpos($r[1], 'v0.7.0') !== false, $f);
     }
 });
 t('changes need the token, addon access and the permission', function () use ($admin, $tab) {
@@ -257,6 +257,76 @@ t('daily cron removes old counters', function () {
     MonlamStudioWhmcs\Core\Features::reset();
     MonlamStudioWhmcs\Core\Hooks::dailyCron();
     ok(!DB::table('mod_monlam_billing_hits')->where('bucket', 'old')->exists() && DB::table('mod_monlam_billing_hits')->count() > 0);
+});
+group('Automatic pairing');
+$pairApi = '/modules/addons/monlam_studio_whmcs/pair.php';
+$pairBody = function (string $domain, ?int $ts = null) { return json_encode(['v' => 1, 'domain' => $domain, 'ts' => $ts ?? time(), 'challenge' => hash('sha256', 'n')]); };
+$pairHttp = function (string $body) use ($http, $pairApi) { $r = $http($pairApi, $body, ['Content-Type: application/json']); return [$r[0], json_decode($r[1], true)]; };
+$pair = function (string $domain, string $why = '', ?int $ts = null) use ($pairBody) {
+    MonlamStudioWhmcs\Core\Features::reset();
+    return MonlamStudioWhmcs\BillingDue\Pairing::respond('POST', $pairBody($domain, $ts), time(), function () use ($why) { return $why; });
+};
+$attempt = function (string $domain) { $r = DB::table('mod_monlam_pairing')->where('domain', $domain)->first(); return $r === null ? null : (array) $r; };
+t('off by default; switching it on needs the token and the permission', function () use ($admin, $tab, $pairHttp, $pairBody, $err, $reset) {
+    $reset();
+    eq($err('disabled', 403), $pairHttp($pairBody('example.org')));
+    $post = ['monlam_billing_action' => 'set_pairing', 'pairing' => '1'];
+    ok(strpos($admin($tab, $post)[1], 'Security token invalid') !== false);
+    ok(strpos($admin($tab, $post + ['token' => 'stub-token'], 'admin=1; deny=1')[1], 'You need the role permission') !== false);
+    eq($err('disabled', 403), $pairHttp($pairBody('example.org')));
+    ok(strpos($admin($tab, $post + ['token' => 'stub-token'])[1], 'Automatic pairing is now on') !== false);
+});
+t('over HTTP: clean JSON refusals, and a local name is not called', function () use ($pairHttp, $pairBody, $err, $reset, $svc, $in, $attempt) {
+    $reset();
+    eq($err('bad_request', 400), $pairHttp('{}'));
+    eq($err('stale_request', 401), $pairHttp($pairBody('example.org', time() - 400)));
+    eq($err('not_found', 404), $pairHttp($pairBody('nobody.org')));
+    eq($err('ambiguous', 409), $pairHttp($pairBody('twice.org')));
+    $svc(20, 20, 'localhost.localdomain', 'Active', $in(20), 'Monthly');
+    eq($err('confirm_failed', 424), $pairHttp($pairBody('localhost.localdomain')));
+    ok(strpos($attempt('localhost.localdomain')['detail'], 'does not resolve') !== false, $attempt('localhost.localdomain')['detail']);
+});
+t('success returns the existing key and never changes it', function () use ($pair, $key, $reset, $attempt) {
+    $reset();
+    $before = $key(1);
+    eq([200, ['ok' => true, 'domain' => 'example.org', 'endpoint' => 'https://billing.example.net/modules/addons/monlam_studio_whmcs/billing.php', 'site_key' => $before]], $pair('example.org'));
+    eq([200, $before], [$pair('example.org')[0], $key(1)]);
+    ok($attempt('example.org')['connected_at'] !== null && $attempt('example.org')['error'] === null);
+});
+t('a service without a key gets one; a failed confirmation creates none', function () use ($pair, $reset, $svc, $in, $key, $err) {
+    $reset();
+    $svc(21, 21, 'fresh.org', 'Active', $in(20), 'Monthly');
+    eq($err('confirm_failed', 424), $pair('fresh.org', 'wrong nonce'));
+    ok(!DB::table('mod_monlam_sitekeys')->where('serviceid', 21)->exists());
+    $r = $pair('fresh.org');
+    eq([200, $key(21)], [$r[0], $r[1]['site_key']]);
+});
+t('a later failure keeps the connection; the admin page lists sites and reasons', function () use ($pair, $reset, $attempt, $admin, $tab, $key) {
+    $reset();
+    $pair('example.org', 'HTTP 404');
+    ok($attempt('example.org')['connected_at'] !== null && $attempt('example.org')['error'] === 'confirm_failed');
+    $html = $admin($tab)[1];
+    foreach (['Later attempt failed', 'nobody.org', 'No Active or Suspended service has this domain', 'More than one service', 'fresh.org'] as $text) {
+        ok(strpos($html, $text) !== false, $text);
+    }
+    ok(strpos($html, $key(21) . '</td>') === false);
+});
+t('about 40 sites pair from one address; one domain is limited', function () use ($pair, $reset, $svc, $in, $err) {
+    $reset();
+    for ($i = 100; $i < 145; $i++) {
+        $svc($i, $i, "site$i.org", 'Active', $in(20), 'Monthly');
+        eq(200, $pair("site$i.org")[0], "site $i");
+    }
+    for ($i = 0; $i < 5; $i++) {
+        eq(200, $pair('site100.org')[0]);
+    }
+    eq($err('rate_limited', 429), $pair('site100.org'));
+    eq(200, $pair('site101.org')[0]);
+});
+t('the log holds no key or challenge', function () {
+    foreach (DB::table('tblactivitylog')->pluck('description') as $line) {
+        ok(!preg_match('/[a-f0-9]{32}/', $line), $line);
+    }
 });
 group('Move from the old folder (monlam_whmcssuite)');
 $old = "$web/modules/addons/monlam_whmcssuite";
