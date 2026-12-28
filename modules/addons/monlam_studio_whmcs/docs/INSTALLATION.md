@@ -41,6 +41,6 @@ Enable it, open *Addons ▸ Monlam Studio WHMCS ▸ WordPress Due Dates*, and co
 Payments are booked only after the Razorpay API confirms status, amount, currency and association. Anything unexpected is kept in the ledger (*Payments needing attention*) — never discarded, never refunded automatically. Details: `QUICKPAY-RECONCILIATION.md`.
 
 ## 5. Upgrade, rollback, removal
-* **Upgrade:** upload the new files over the old; WHMCS runs `upgrade()` (idempotent, keeps data and secrets).
+* **Upgrade:** use the *Updates* tab (`UPDATES.md`), or upload the new files over the old; WHMCS runs `upgrade()` (idempotent, keeps data and secrets).
 * **Rollback of an upgrade:** restore the previous files; tables are forward-compatible within 0.1.x.
 * **Removal:** follow `SAFE-SHUTDOWN.md` first. Deleting the files while obligations exist is unsafe.

@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.6.0] - Development Preview
+
+Tested against stand-ins for WHMCS and GitHub; not yet run in a WHMCS install.
+
+### Added
+- **Updates** tab: shows the newest GitHub release and its notes, and installs it with one click after verifying it and backing up the current version. For full administrators only. The GitHub token for a private repository is stored encrypted. See docs/UPDATES.md.
+- The daily cron asks GitHub (`api.github.com`) for the newest release and shows its number on the tab. Nothing is installed without the click.
+
 ## [0.5.0] - Development Preview
 
 Tested against a stand-in for WHMCS; not yet run in a WHMCS install. **Read "Folder change" in docs/MIGRATION.md before uploading.**

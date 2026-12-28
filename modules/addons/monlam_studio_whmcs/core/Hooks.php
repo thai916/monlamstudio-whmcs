@@ -127,6 +127,12 @@ final class Hooks
         Features::run('billing_due', function () {
             \MonlamWhmcsSuite\BillingDue\HookHandlers::dailyCron();
         });
+        try {
+            require_once __DIR__ . '/UpdatesPage.php';
+            UpdatesPage::dailyCheck();
+        } catch (\Throwable $e) {
+            // looking for a new version must never interfere with the WHMCS cron
+        }
     }
 
     /** Fields on the admin service page; only while the feature is enabled. */

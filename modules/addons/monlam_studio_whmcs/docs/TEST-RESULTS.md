@@ -63,3 +63,6 @@ No comprehensive independent security audit was performed. No real Razorpay call
 * WHMCS 8.13.1 emits PHP 8.4 deprecation notices of its own; the test ini suppresses `E_DEPRECATED`; the suite's code produced no notices/warnings.
 ## v0.4.0 and v0.5.0: billing due date for WordPress sites
 `tests/billing_due/run.php` (contract logic, 8 tests) and `tests/billing_due/http/run.php` (endpoint, admin tab and service-page fields over real HTTP and MariaDB, plus the 0.5.0 folder change: settings carried over, old addresses still answering; 24 tests) pass on PHP 8.3. The second suite uses a **stand-in for WHMCS**, so the feature has **not** been run inside a real WHMCS yet.
+
+## v0.6.0: one-click updates
+`tests/updater/run.php` (download, verification, backup, swap and undo on a real file system, mocked GitHub; 23 tests, one of them skipped when run as root) and `tests/updater/http/run.php` (the Updates tab and a complete update over HTTP and MariaDB; 9 tests) pass on PHP 8.3. WHMCS and GitHub are **stand-ins**; the download step alone was also run against the real GitHub API. **Not** run inside a real WHMCS yet.

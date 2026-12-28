@@ -1,6 +1,6 @@
 <?php
 /**
- * Monlam Studio WHMCS - unified admin area (Overview, Pause Reminders, Quick Pay, WordPress Due Dates, Activity Logs, Settings).
+ * Monlam Studio WHMCS - unified admin area (Overview, Pause Reminders, Quick Pay, WordPress Due Dates, Activity Logs, Settings, Updates).
  * Native WHMCS styling only. Every state change is a POST protected by the WHMCS admin token and a
  * server-side permission check; nothing relies on a button being hidden.
  *
@@ -18,7 +18,7 @@ if (!defined('WHMCS')) {
 
 final class AdminRouter
 {
-    const VIEWS = array('overview' => 'Overview', 'pause_reminders' => 'Pause Reminders', 'quick_pay' => 'Quick Pay', 'billing_due' => 'WordPress Due Dates', 'logs' => 'Activity Logs', 'settings' => 'Settings');
+    const VIEWS = array('overview' => 'Overview', 'pause_reminders' => 'Pause Reminders', 'quick_pay' => 'Quick Pay', 'billing_due' => 'WordPress Due Dates', 'logs' => 'Activity Logs', 'settings' => 'Settings', 'updates' => 'Updates');
 
     private static function e($v): string
     {
@@ -46,7 +46,7 @@ final class AdminRouter
             }
             $nav = '<ul class="nav nav-tabs" style="margin-bottom:15px">';
             foreach (self::VIEWS as $key => $label) {
-                $nav .= '<li' . ($key === $view ? ' class="active"' : '') . '><a href="' . self::e($base . '&feature=' . $key) . '">' . self::e($label) . '</a></li>';
+                $nav .= '<li' . ($key === $view ? ' class="active"' : '') . '><a href="' . self::e($base . '&feature=' . $key) . '">' . self::e($label) . ($key === 'updates' ? self::updateBadge() : '') . '</a></li>';
             }
             $nav .= '</ul>';
             switch ($view) {
@@ -65,6 +65,10 @@ final class AdminRouter
                 case 'settings':
                     $body = self::settings($base);
                     break;
+                case 'updates':
+                    require_once __DIR__ . '/UpdatesPage.php';
+                    $body = UpdatesPage::render($base);
+                    break;
                 default:
                     $body = self::overview($base);
             }
@@ -75,6 +79,18 @@ final class AdminRouter
                 logActivity('Monlam Studio WHMCS: admin page error - ' . substr(get_class($e) . ': ' . $e->getMessage(), 0, 250));
             }
             return self::alert('danger', 'An unexpected error occurred; see the System Activity Log.');
+        }
+    }
+
+    /** Loaded on demand and contained: a fault in the updater must not take the other tabs down. */
+    private static function updateBadge(): string
+    {
+        try {
+            require_once __DIR__ . '/UpdatesPage.php';
+            $version = UpdatesPage::available();
+            return $version === '' ? '' : ' <span class="label label-warning">' . self::e($version) . '</span>';
+        } catch (\Throwable $e) {
+            return '';
         }
     }
 
