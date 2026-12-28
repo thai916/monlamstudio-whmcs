@@ -6,9 +6,9 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-namespace MonlamWhmcsSuite\BillingDue;
+namespace MonlamStudioWhmcs\BillingDue;
 
-use MonlamWhmcsSuite\Core\Access;
+use MonlamStudioWhmcs\Core\Access;
 use WHMCS\Database\Capsule;
 
 if (!defined('WHMCS')) {

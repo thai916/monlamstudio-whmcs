@@ -13,7 +13,7 @@ if (!defined('WHMCS')) {
 
 require_once __DIR__ . '/core/bootstrap.php';
 
-use MonlamWhmcsSuite\Core\Hooks;
+use MonlamStudioWhmcs\Core\Hooks;
 
 add_hook('EmailPreSend', 1, function ($vars) {
     return Hooks::emailPreSend($vars);

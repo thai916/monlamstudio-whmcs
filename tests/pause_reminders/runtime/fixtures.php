@@ -170,8 +170,8 @@ PHP
         foreach (['mod_md_pause_reminders', 'mod_md_pause_reminder_services', 'mod_md_pause_service_state', 'mod_md_pause_reminder_logs'] as $t) {
             Capsule::table($t)->delete();
         }
-        \MonlamWhmcsSuite\Core\Kv::set('state:pause_reminders', 'enabled');
-        \MonlamWhmcsSuite\PauseReminders\Support::setNewOperationsAllowed(true);
+        \MonlamStudioWhmcs\Core\Kv::set('state:pause_reminders', 'enabled');
+        \MonlamStudioWhmcs\PauseReminders\Support::setNewOperationsAllowed(true);
     }
 
     public static function setHostingProtection(bool $on): void

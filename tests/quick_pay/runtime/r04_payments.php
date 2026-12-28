@@ -2,10 +2,10 @@
 /** WHMCS RUNTIME (mocked Razorpay): verified payment reconciliation into real WHMCS accounting. */
 require __DIR__ . '/boot.php';
 
-use MonlamWhmcsSuite\QuickPay\Cron;
-use MonlamWhmcsSuite\QuickPay\PaymentProcessor;
-use MonlamWhmcsSuite\QuickPay\Services;
-use MonlamWhmcsSuite\QuickPay\Settings;
+use MonlamStudioWhmcs\QuickPay\Cron;
+use MonlamStudioWhmcs\QuickPay\PaymentProcessor;
+use MonlamStudioWhmcs\QuickPay\Services;
+use MonlamStudioWhmcs\QuickPay\Settings;
 use WHMCS\Database\Capsule;
 
 if (\WHMCS\Config\Setting::getValue('AddonModulesHooks') !== 'monlam_studio_whmcs') {
@@ -125,7 +125,7 @@ t('out-of-order events: cancelled/expired arriving AFTER paid never downgrade th
 t('out-of-order events: "paid" arriving after we had already queued a cancel still books the money', function () use ($deliver, $tx) {
     $inv = Sc::invoice('140.00');
     [$link] = Sc::liveLink($inv);
-    MonlamWhmcsSuite\QuickPay\LinkService::queueCancel($link, 'test_race');
+    MonlamStudioWhmcs\QuickPay\LinkService::queueCancel($link, 'test_race');
     $pid = Sc::$rzp->pay($link->rzp_link_id);          // customer paid before our cancel reached Razorpay
     eq('ok', $deliver(Sc::link($inv), $pid));
     eq(1, count($tx($pid)));
@@ -171,7 +171,7 @@ $concPid = Sc::$rzp->pay($concLink->rzp_link_id);
 $body = Sc::$rzp->webhookBody('payment_link.paid', $concLink->rzp_link_id, $concPid);
 $bodyFile = $state . '.body';
 file_put_contents($bodyFile, $body);
-$sig = hash_hmac('sha256', $body, MonlamWhmcsSuite\QuickPay\Secrets::get('webhook_secret'));
+$sig = hash_hmac('sha256', $body, MonlamStudioWhmcs\QuickPay\Secrets::get('webhook_secret'));
 $barrier = $state . '.go';
 @unlink($barrier);
 $procs = [];
@@ -213,7 +213,7 @@ t('invalid signature -> 401, nothing happens, no Razorpay call', function () use
     eq('invalid_signature', Sc::webhook($body, ''));
     eq('invalid_signature', Sc::webhook($body, 'garbage'));
     eq('invalid_signature', Sc::webhook($body, hash_hmac('sha256', $body, 'some-other-secret')));
-    eq('invalid_signature', Sc::webhook($body . ' ', hash_hmac('sha256', $body, MonlamWhmcsSuite\QuickPay\Secrets::get('webhook_secret'))));
+    eq('invalid_signature', Sc::webhook($body . ' ', hash_hmac('sha256', $body, MonlamStudioWhmcs\QuickPay\Secrets::get('webhook_secret'))));
     eq($before, Sc::apiCalls());
     eq(0, count($tx($pid)));
     eq('Unpaid', Sc::inv($inv)['status']);
@@ -230,7 +230,7 @@ t('valid signature but invalid JSON -> 400', function () {
 t('non-POST -> 405; oversized body -> 413', function () {
     $_SERVER['REQUEST_METHOD'] = 'GET';
     ob_start();
-    MonlamWhmcsSuite\QuickPay\WebhookEndpoint::handle('{}');
+    MonlamStudioWhmcs\QuickPay\WebhookEndpoint::handle('{}');
     $o = json_decode((string) ob_get_clean(), true);
     eq('method_not_allowed', $o['status']);
     $big = json_encode(['event' => 'x', 'pad' => str_repeat('A', 1048600)]);

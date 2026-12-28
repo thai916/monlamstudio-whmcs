@@ -2,11 +2,11 @@
 /** WHMCS RUNTIME: EmailPreSend / EmailTplMergeFields via WHMCS's own hook dispatcher; tokens; eligibility. */
 require __DIR__ . '/boot.php';
 
-use MonlamWhmcsSuite\QuickPay\HookHandlers;
-use MonlamWhmcsSuite\QuickPay\Security;
-use MonlamWhmcsSuite\QuickPay\Services;
-use MonlamWhmcsSuite\QuickPay\Settings;
-use MonlamWhmcsSuite\QuickPay\TokenService;
+use MonlamStudioWhmcs\QuickPay\HookHandlers;
+use MonlamStudioWhmcs\QuickPay\Security;
+use MonlamStudioWhmcs\QuickPay\Services;
+use MonlamStudioWhmcs\QuickPay\Settings;
+use MonlamStudioWhmcs\QuickPay\TokenService;
 use WHMCS\Database\Capsule;
 
 // The addon must already be activated (with WHMCS's cached hook list) BEFORE this process boots,
@@ -150,9 +150,9 @@ t('HTTPS is required for payment URLs unless the dev override is ticked', functi
     ok($send($inv)['md_payment_url'] !== '');
 });
 t('any internal error yields an empty field and never an exception (email still sends)', function () use ($inv, $empty) {
-    $broken = new class implements MonlamWhmcsSuite\QuickPay\GatewayConfig {
+    $broken = new class implements MonlamStudioWhmcs\QuickPay\GatewayConfig {
         public function moduleName(): string { throw new RuntimeException('boom'); }
-        public function credentials(): ?MonlamWhmcsSuite\QuickPay\Credentials { throw new RuntimeException('boom'); }
+        public function credentials(): ?MonlamStudioWhmcs\QuickPay\Credentials { throw new RuntimeException('boom'); }
         public function unavailableReason(): string { return ''; }
     };
     Services::override('gatewayConfig', $broken);
@@ -213,19 +213,19 @@ t('proxy headers are IGNORED by default (they are client-controlled)', function 
     $_SERVER['HTTP_CF_CONNECTING_IP'] = '198.51.100.9';
     $_SERVER['HTTP_X_FORWARDED_FOR'] = '198.51.100.7, 198.51.100.8';
     Settings::flush();
-    eq('203.0.113.5', MonlamWhmcsSuite\QuickPay\RateLimiter::clientBucket());
+    eq('203.0.113.5', MonlamStudioWhmcs\QuickPay\RateLimiter::clientBucket());
 });
 t('behind a trusted proxy the selected header is used, only when it is a valid IP', function () {
     Fixtures::setSetting('ip_source', 'cf-connecting-ip');
-    eq('198.51.100.9', MonlamWhmcsSuite\QuickPay\RateLimiter::clientBucket());
+    eq('198.51.100.9', MonlamStudioWhmcs\QuickPay\RateLimiter::clientBucket());
     $_SERVER['HTTP_CF_CONNECTING_IP'] = 'not-an-ip';
-    eq('203.0.113.5', MonlamWhmcsSuite\QuickPay\RateLimiter::clientBucket(), 'invalid value falls back to the socket address');
+    eq('203.0.113.5', MonlamStudioWhmcs\QuickPay\RateLimiter::clientBucket(), 'invalid value falls back to the socket address');
     Fixtures::setSetting('ip_source', 'x-forwarded-for');
-    eq('198.51.100.8', MonlamWhmcsSuite\QuickPay\RateLimiter::clientBucket(), 'last entry (added by our proxy), not the spoofable first one');
+    eq('198.51.100.8', MonlamStudioWhmcs\QuickPay\RateLimiter::clientBucket(), 'last entry (added by our proxy), not the spoofable first one');
     $_SERVER['HTTP_X_FORWARDED_FOR'] = '2001:db8::1';
-    eq('2001:db8::1', MonlamWhmcsSuite\QuickPay\RateLimiter::clientBucket());
+    eq('2001:db8::1', MonlamStudioWhmcs\QuickPay\RateLimiter::clientBucket());
     Fixtures::setSetting('ip_source', 'bogus');
-    eq('203.0.113.5', MonlamWhmcsSuite\QuickPay\RateLimiter::clientBucket(), 'unknown setting value is ignored');
+    eq('203.0.113.5', MonlamStudioWhmcs\QuickPay\RateLimiter::clientBucket(), 'unknown setting value is ignored');
     Fixtures::setSetting('ip_source', 'remote_addr');
     unset($_SERVER['REMOTE_ADDR'], $_SERVER['HTTP_CF_CONNECTING_IP'], $_SERVER['HTTP_X_FORWARDED_FOR']);
 });

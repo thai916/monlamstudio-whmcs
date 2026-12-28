@@ -19,10 +19,10 @@ while (ob_get_level() > $mdbsBufferLevel) {
 unset($mdbsBufferLevel);
 
 try {
-    if (!MonlamWhmcsSuite\Core\Features::load('billing_due')) {
+    if (!MonlamStudioWhmcs\Core\Features::load('billing_due')) {
         throw new RuntimeException('feature could not be loaded');
     }
-    MonlamWhmcsSuite\BillingDue\Endpoint::handle();
+    MonlamStudioWhmcs\BillingDue\Endpoint::handle();
 } catch (Throwable $e) {
     if (function_exists('logActivity')) {
         logActivity('Monlam Studio WHMCS: WordPress due date - endpoint error: ' . get_class($e));

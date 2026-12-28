@@ -5,9 +5,9 @@
  */
 require __DIR__ . '/boot.php';
 
-use MonlamWhmcsSuite\QuickPay\Secrets;
-use MonlamWhmcsSuite\QuickPay\Settings;
-use MonlamWhmcsSuite\QuickPay\TokenService;
+use MonlamStudioWhmcs\QuickPay\Secrets;
+use MonlamStudioWhmcs\QuickPay\Settings;
+use MonlamStudioWhmcs\QuickPay\TokenService;
 use WHMCS\Database\Capsule;
 
 if (\WHMCS\Config\Setting::getValue('AddonModulesHooks') !== 'monlam_studio_whmcs') {

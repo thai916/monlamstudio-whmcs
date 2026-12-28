@@ -6,10 +6,10 @@
  */
 require __DIR__ . '/boot.php';
 
-use MonlamWhmcsSuite\QuickPay\Security;
-use MonlamWhmcsSuite\QuickPay\Services;
-use MonlamWhmcsSuite\QuickPay\Settings;
-use MonlamWhmcsSuite\QuickPay\TokenService;
+use MonlamStudioWhmcs\QuickPay\Security;
+use MonlamStudioWhmcs\QuickPay\Services;
+use MonlamStudioWhmcs\QuickPay\Settings;
+use MonlamStudioWhmcs\QuickPay\TokenService;
 use WHMCS\Database\Capsule;
 
 if (\WHMCS\Config\Setting::getValue('AddonModulesHooks') !== 'monlam_studio_whmcs') {
@@ -155,7 +155,7 @@ t('POST without a CSRF value is refused and creates nothing', function () use ($
     eq(0, $linkCount($inv));
 });
 t('POST with a forged / foreign / expired CSRF value is refused', function () use ($url, $tok, $inv, $linkCount, $csrfFrom) {
-    $secret = MonlamWhmcsSuite\QuickPay\Secrets::get('token_secret');
+    $secret = MonlamStudioWhmcs\QuickPay\Secrets::get('token_secret');
     $hash = Security::tokenHash($tok);
     $cases = [
         'garbage' => 'abc.def',
@@ -312,7 +312,7 @@ $i = Sc::invoice('120.00');
 Sc::$rzp->persist();
 $wPid = Sc::$rzp->pay($wLink->rzp_link_id);
 $body = Sc::$rzp->webhookBody('payment_link.paid', $wLink->rzp_link_id, $wPid);
-$secret = MonlamWhmcsSuite\QuickPay\Secrets::get('webhook_secret');
+$secret = MonlamStudioWhmcs\QuickPay\Secrets::get('webhook_secret');
 $sign = fn(string $b) => hash_hmac('sha256', $b, $secret);
 $hook = "$base/webhook.php";
 t('GET -> 405', fn() => eq(405, http('GET', $hook)['status']));
@@ -376,7 +376,7 @@ t('a webhook for one of our links is NOT processed with mocked data: 503, no led
     Capsule::table('mod_md_quickpay_links')->insert(['invoice_id' => $pi, 'client_id' => Sc::$clientId, 'rzp_link_id' => $linkRid, 'rzp_order_id' => 'order_PRODCHECK1',
         'reference_id' => 'prodcheck_1', 'short_url' => 'https://rzp.io/rzp/x', 'amount_paise' => 21000, 'currency' => 'INR', 'env' => 'live', 'status' => 'created', 'active' => 1]);
     $b = json_encode(['event' => 'payment_link.paid', 'payload' => ['payment_link' => ['entity' => ['id' => $linkRid, 'status' => 'paid']], 'payment' => ['entity' => ['id' => 'pay_PRODCHECK0001', 'amount' => 21000, 'status' => 'captured']]]]);
-    $sig = hash_hmac('sha256', $b, MonlamWhmcsSuite\QuickPay\Secrets::get('webhook_secret'));
+    $sig = hash_hmac('sha256', $b, MonlamStudioWhmcs\QuickPay\Secrets::get('webhook_secret'));
     $r = http('POST', "$pbase/webhook.php", ['body' => $b, 'headers' => ['X-Razorpay-Signature: ' . $sig]]);
     eq(503, $r['status']);
     eq('gateway_unavailable', json_decode($r['body'], true)['status']);
@@ -393,8 +393,8 @@ t('the test seam is closed in a normal process: Services::override() throws with
     $out = stream_get_contents($pipes[1]);
     proc_close($p);
     ok(strpos($out, 'BLOCKED') !== false && strpos($out, 'ACCEPTED') === false, $out);
-    ok(strpos($out, 'MonlamWhmcsSuite\QuickPay\\WhmcsGatewayConfig') !== false, 'production gateway adapter in use');
-    ok(strpos($out, 'MonlamWhmcsSuite\QuickPay\\CurlTransport') !== false, 'production transport in use');
+    ok(strpos($out, 'MonlamStudioWhmcs\QuickPay\\WhmcsGatewayConfig') !== false, 'production gateway adapter in use');
+    ok(strpos($out, 'MonlamStudioWhmcs\QuickPay\\CurlTransport') !== false, 'production transport in use');
 });
 t('the distributable tree contains no mock/test files', function () {
     $dir = dirname(__DIR__, 3) . '/modules/addons/monlam_studio_whmcs';

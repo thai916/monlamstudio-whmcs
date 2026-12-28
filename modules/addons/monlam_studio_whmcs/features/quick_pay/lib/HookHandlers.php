@@ -4,7 +4,7 @@
  * must never stop an email from being sent or an invoice from being processed.
  */
 
-namespace MonlamWhmcsSuite\QuickPay;
+namespace MonlamStudioWhmcs\QuickPay;
 
 use WHMCS\Database\Capsule;
 
@@ -34,24 +34,28 @@ final class HookHandlers
             if ($name === '' || $invoiceId <= 0 || !self::isInvoiceTemplate($name)) {
                 return [];
             }
-            $empty = ['md_payment_url' => '']; // defined for every invoice email so {if $md_payment_url} works
-            if (!Settings::enabled()) {
-                return $empty;
-            }
-            $creds = Services::gatewayConfig()->credentials();
-            if ($creds === null || ($creds->env() === 'test' && !Settings::allowTestKeys())) {
-                return $empty;
-            }
-            $facts = InvoiceService::facts($invoiceId);
-            if (InvoiceService::eligibility($facts) !== Eligibility::OK) {
-                return $empty;
-            }
-            $token = TokenService::tokenFor($invoiceId, $facts['userId']);
-            $url = $token !== null ? Urls::pay($token) : null;
-            return ['md_payment_url' => $url ?? ''];
+            return ['md_payment_url' => self::paymentUrl($invoiceId) ?? '']; // defined for every invoice email so {if $md_payment_url} works
         } catch (\Throwable $e) {
             return ['md_payment_url' => ''];
         }
+    }
+
+    /** Permanent guest payment URL of an invoice, or null when it cannot be paid through Quick Pay now. No Razorpay call. */
+    public static function paymentUrl(int $invoiceId): ?string
+    {
+        if (!Settings::enabled()) {
+            return null;
+        }
+        $creds = Services::gatewayConfig()->credentials();
+        if ($creds === null || ($creds->env() === 'test' && !Settings::allowTestKeys())) {
+            return null;
+        }
+        $facts = InvoiceService::facts($invoiceId);
+        if (InvoiceService::eligibility($facts) !== Eligibility::OK) {
+            return null;
+        }
+        $token = TokenService::tokenFor($invoiceId, $facts['userId']);
+        return $token !== null ? Urls::pay($token) : null;
     }
 
     public static function emailTplMergeFields(array $vars): array
@@ -124,7 +128,7 @@ final class HookHandlers
             if ($id <= 0 || !Settings::isInstalled()) {
                 return '';
             }
-            $manage = \MonlamWhmcsSuite\Core\Access::adminUrl('addonmodules.php?module=monlam_studio_whmcs&feature=quick_pay&invoice=' . $id);
+            $manage = \MonlamStudioWhmcs\Core\Access::adminUrl('addonmodules.php?module=monlam_studio_whmcs&feature=quick_pay&invoice=' . $id);
             $facts = InvoiceService::facts($id);
             $code = InvoiceService::eligibility($facts);
             $html = '<div class="mdqp-box" style="flex:1 1 480px;margin:0;padding:8px 12px;border:1px solid #ddd;border-left:4px solid #5bc0de;background:#fafafa">'

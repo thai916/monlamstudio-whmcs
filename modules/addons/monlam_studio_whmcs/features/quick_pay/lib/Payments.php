@@ -7,7 +7,7 @@
  * -> decision -> WHMCS AddInvoicePayment (only API we use to write accounting).
  */
 
-namespace MonlamWhmcsSuite\QuickPay;
+namespace MonlamStudioWhmcs\QuickPay;
 
 use WHMCS\Database\Capsule;
 

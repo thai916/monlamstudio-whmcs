@@ -4,7 +4,7 @@ require __DIR__ . '/boot.php';
 
 $res = Fixtures::activateAddon();
 foreach (['pause_reminders', 'quick_pay'] as $f) {            // every suite starts from the clean-install defaults
-    MonlamWhmcsSuite\Core\Kv::set('state:' . $f, 'disabled');
+    MonlamStudioWhmcs\Core\Kv::set('state:' . $f, 'disabled');
 }
 echo 'activate: ', $res['status'] ?? 'n/a', "\n";
 exit(($res['status'] ?? '') === 'success' ? 0 : 1);

@@ -6,7 +6,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-namespace MonlamWhmcsSuite\Core;
+namespace MonlamStudioWhmcs\Core;
 
 if (!defined('WHMCS')) {
     die('This file cannot be accessed directly');
@@ -15,12 +15,12 @@ final class Hooks
 {
     private static function pr(string $class)
     {
-        return '\\MonlamWhmcsSuite\\PauseReminders\\' . $class;
+        return '\\MonlamStudioWhmcs\\PauseReminders\\' . $class;
     }
 
     private static function qp(string $class)
     {
-        return '\\MonlamWhmcsSuite\\QuickPay\\' . $class;
+        return '\\MonlamStudioWhmcs\\QuickPay\\' . $class;
     }
 
     /** Reminder suppression first (aborts only that email); otherwise Quick Pay supplies {$md_payment_url}. */
@@ -125,8 +125,14 @@ final class Hooks
             $c::dailyCron();
         });
         Features::run('billing_due', function () {
-            \MonlamWhmcsSuite\BillingDue\HookHandlers::dailyCron();
+            \MonlamStudioWhmcs\BillingDue\HookHandlers::dailyCron();
         });
+        try {
+            require_once __DIR__ . '/UpdatesPage.php';
+            UpdatesPage::dailyCheck();
+        } catch (\Throwable $e) {
+            // looking for a new version must never interfere with the WHMCS cron
+        }
     }
 
     /** Fields on the admin service page; only while the feature is enabled. */
@@ -136,7 +142,7 @@ final class Hooks
             return array();
         }
         $r = Features::run('billing_due', function () use ($vars) {
-            return \MonlamWhmcsSuite\BillingDue\HookHandlers::serviceFields((array) $vars);
+            return \MonlamStudioWhmcs\BillingDue\HookHandlers::serviceFields((array) $vars);
         }, array());
         return is_array($r) ? $r : array();
     }
@@ -144,7 +150,7 @@ final class Hooks
     public static function adminServiceSave($vars): void
     {
         Features::run('billing_due', function () use ($vars) {
-            \MonlamWhmcsSuite\BillingDue\HookHandlers::serviceSave((array) $vars);
+            \MonlamStudioWhmcs\BillingDue\HookHandlers::serviceSave((array) $vars);
         });
     }
 

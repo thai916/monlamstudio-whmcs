@@ -9,7 +9,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-namespace MonlamWhmcsSuite\PauseReminders;
+namespace MonlamStudioWhmcs\PauseReminders;
 
 use WHMCS\Database\Capsule;
 
@@ -118,7 +118,7 @@ final class HookHandlers
                 ->whereIn('protection_status', array('active', 'pending'))
                 ->count();
 
-            $link = \MonlamWhmcsSuite\Core\Access::adminUrl(
+            $link = \MonlamStudioWhmcs\Core\Access::adminUrl(
                 'addonmodules.php?module=' . Support::MODULE . '&feature=pause_reminders&action=invoice&invoiceid=' . $invoiceId
             );
             $paused = $record !== null && (int) $record->reminders_paused === 1;

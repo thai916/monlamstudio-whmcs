@@ -12,6 +12,8 @@ monlam_studio_whmcs/core/Kv.php
 monlam_studio_whmcs/core/Legacy.php
 monlam_studio_whmcs/core/Lifecycle.php
 monlam_studio_whmcs/core/Obligations.php
+monlam_studio_whmcs/core/Updater.php
+monlam_studio_whmcs/core/UpdatesPage.php
 monlam_studio_whmcs/core/bootstrap.php
 monlam_studio_whmcs/core/index.php
 monlam_studio_whmcs/docs/.htaccess
@@ -30,6 +32,7 @@ monlam_studio_whmcs/docs/QUICKPAY-SECURITY-DESIGN.md
 monlam_studio_whmcs/docs/SAFE-SHUTDOWN.md
 monlam_studio_whmcs/docs/SECURITY-AUDIT.md
 monlam_studio_whmcs/docs/TEST-RESULTS.md
+monlam_studio_whmcs/docs/UPDATES.md
 monlam_studio_whmcs/docs/WORDPRESS-DUE-DATE.md
 monlam_studio_whmcs/docs/index.php
 monlam_studio_whmcs/features/billing_due/.htaccess

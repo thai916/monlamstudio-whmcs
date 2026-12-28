@@ -6,10 +6,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-namespace MonlamWhmcsSuite\BillingDue;
+namespace MonlamStudioWhmcs\BillingDue;
 
-use MonlamWhmcsSuite\Core\Access;
-use MonlamWhmcsSuite\Core\Kv;
+use MonlamStudioWhmcs\Core\Access;
+use MonlamStudioWhmcs\Core\Features;
+use MonlamStudioWhmcs\Core\Kv;
 use WHMCS\Database\Capsule;
 
 if (!defined('WHMCS')) {
@@ -216,9 +217,15 @@ final class Urls
         return rtrim($ssl !== '' ? $ssl : trim((string) \WHMCS\Config\Setting::getValue('SystemURL')), '/');
     }
 
-    /** Client-area invoice page, or null when the System URL is not HTTPS. */
-    public static function invoice(int $invoiceId): ?string
+    /** Quick Pay guest link (the one in invoice emails), else the client-area invoice page. HTTPS only, otherwise null. */
+    public static function payInvoice(int $invoiceId): ?string
     {
+        $guest = Features::run('quick_pay', function () use ($invoiceId) {
+            return \MonlamStudioWhmcs\QuickPay\HookHandlers::paymentUrl($invoiceId);
+        });
+        if (is_string($guest) && stripos($guest, 'https://') === 0) {
+            return $guest;
+        }
         $base = self::system();
         return stripos($base, 'https://') === 0 ? $base . '/viewinvoice.php?id=' . $invoiceId : null;
     }

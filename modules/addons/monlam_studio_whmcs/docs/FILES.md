@@ -15,6 +15,8 @@ Paths are relative to `modules/addons/monlam_studio_whmcs/`. The archive also co
 * `core/Legacy.php`
 * `core/Lifecycle.php`
 * `core/Obligations.php`
+* `core/Updater.php`
+* `core/UpdatesPage.php`
 * `docs/ARCHITECTURE.md`
 * `docs/DATABASE.md`
 * `docs/FILES.md`
@@ -30,6 +32,7 @@ Paths are relative to `modules/addons/monlam_studio_whmcs/`. The archive also co
 * `docs/SAFE-SHUTDOWN.md`
 * `docs/SECURITY-AUDIT.md`
 * `docs/TEST-RESULTS.md`
+* `docs/UPDATES.md`
 * `docs/WORDPRESS-DUE-DATE.md`
 * `features/billing_due/lib/AdminUi.php`
 * `features/billing_due/lib/bootstrap.php`

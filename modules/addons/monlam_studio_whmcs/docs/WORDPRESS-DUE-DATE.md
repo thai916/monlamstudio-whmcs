@@ -29,7 +29,7 @@ The Monlam Studio WordPress plugin asks WHMCS for the next due date of the hosti
 * `days_until_due` is negative when the date has passed. It counts calendar days in the WHMCS time zone.
 * `next_due_date` and `days_until_due` are null for free and one-time services. With `always`, `show` is still true then.
 * `unpaid_invoice`: true when at least one unpaid invoice bills this service. It does not affect `show`.
-* `pay_url`: the oldest of those invoices in the client area, where the client logs in as usual. Null when `unpaid_invoice` is false, or if the WHMCS System URL is not HTTPS.
+* `pay_url`: where to pay the oldest of those invoices. This is its Quick Pay guest link, the same one as `{$md_payment_url}` in emails, which opens **without logging in**. When Quick Pay is off or has no link for that invoice (for example another payment method or currency, or a revoked link), it is the normal invoice page in the client area, where the client logs in. Null when `unpaid_invoice` is false, or if the WHMCS System URL is not HTTPS.
 * With mode `off`, `show` and `unpaid_invoice` are false and the remaining values are null.
 
 ## Errors
@@ -46,7 +46,7 @@ The Monlam Studio WordPress plugin asks WHMCS for the next due date of the hosti
 
 If WHMCS itself fails, the answer is HTTP 503 with `disabled`.
 
-The limit is counted per IP address and service together, because many client sites can share one hosting server's address. If two services have the same domain, the key decides which one answers. Refusals are written to the WHMCS Activity Log without the key or signature, at most 30 per address and hour.
+The limit is counted per IP address and service together, because many client sites can share one hosting server's address. The endpoint answers directly and never redirects, as long as the copied URL is the final one: the WHMCS System URL must be the address WHMCS really uses (`https`, with or without `www`). If two services have the same domain, the key decides which one answers. Refusals are written to the WHMCS Activity Log without the key or signature, at most 30 per address and hour.
 
 ## Test with curl
 In a shell with `openssl`:

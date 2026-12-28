@@ -7,7 +7,7 @@
  * stored, logged or echoed by this module.
  */
 
-namespace MonlamWhmcsSuite\QuickPay;
+namespace MonlamStudioWhmcs\QuickPay;
 
 use WHMCS\Database\Capsule;
 
@@ -171,7 +171,7 @@ final class CurlTransport implements Transport
             CURLOPT_SSL_VERIFYHOST => 2,
             CURLOPT_FOLLOWLOCATION => false,
             CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,
-            CURLOPT_USERAGENT => 'MDQuickPay/' . MDBS_VERSION,
+            CURLOPT_USERAGENT => 'MDQuickPay/' . MONLAM_STUDIO_VERSION,
         ];
         if ($json !== null) {
             $headers[] = 'Content-Type: application/json';

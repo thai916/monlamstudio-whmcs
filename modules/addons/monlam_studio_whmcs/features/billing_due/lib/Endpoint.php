@@ -6,9 +6,9 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-namespace MonlamWhmcsSuite\BillingDue;
+namespace MonlamStudioWhmcs\BillingDue;
 
-use MonlamWhmcsSuite\Core\Features;
+use MonlamStudioWhmcs\Core\Features;
 
 if (!defined('WHMCS')) {
     die('This file cannot be accessed directly');
@@ -94,7 +94,7 @@ final class Endpoint
         $out['billing_cycle'] = $cycle === '' ? null : $cycle;
         $invoiceId = Services::oldestUnpaidInvoice($service);
         $out['unpaid_invoice'] = $invoiceId > 0;
-        $out['pay_url'] = $invoiceId > 0 ? Urls::invoice($invoiceId) : null;
+        $out['pay_url'] = $invoiceId > 0 ? Urls::payInvoice($invoiceId) : null;
         return $out;
     }
 

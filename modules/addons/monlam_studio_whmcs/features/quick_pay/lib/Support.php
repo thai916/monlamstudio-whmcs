@@ -3,7 +3,7 @@
  * MD Quick Pay — runtime support: service container, locking, rate limiting, logging.
  */
 
-namespace MonlamWhmcsSuite\QuickPay;
+namespace MonlamStudioWhmcs\QuickPay;
 
 use WHMCS\Database\Capsule;
 

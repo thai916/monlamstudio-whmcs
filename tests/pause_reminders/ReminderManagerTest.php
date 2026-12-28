@@ -6,7 +6,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-use MonlamWhmcsSuite\PauseReminders\Support;
+use MonlamStudioWhmcs\PauseReminders\Support;
 
 class ReminderManagerTest extends TestCase
 {

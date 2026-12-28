@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.6.2] - Development Preview
+
+Tested against a stand-in for WHMCS, together with the real 0.3.5 files; not yet run in a WHMCS install.
+
+### Fixed
+- Activating the new folder could end in a PHP fatal error ("Cannot declare class ..."), because the old and the new folder used the same class names. It happened when something still loaded a file of the old folder in the same request: old `hooks.php` code still in PHP's code cache, or the WhatsApp adapter installed by 0.3.5. The new folder now has its own PHP namespace (`MonlamStudioWhmcs`) and constants, so both can be loaded together.
+- Every package gave its files the same date, so PHP's code cache could keep running the previous version after a manual upload. The date now changes with the version.
+
+## [0.6.1] - Development Preview
+
+Tested against a stand-in for WHMCS; not yet run in a WHMCS install.
+
+### Changed
+- Billing due date for WordPress sites: `pay_url` is now the Quick Pay guest link of the oldest unpaid invoice, the same link as in emails. When Quick Pay is off or has no link for that invoice, it is the client-area invoice page as before.
+
+## [0.6.0] - Development Preview
+
+Tested against stand-ins for WHMCS and GitHub; not yet run in a WHMCS install.
+
+### Added
+- **Updates** tab: shows the newest GitHub release and its notes, and installs it with one click after verifying it and backing up the current version. For full administrators only. The GitHub token for a private repository is stored encrypted. See docs/UPDATES.md.
+- The daily cron asks GitHub (`api.github.com`) for the newest release and shows its number on the tab. Nothing is installed without the click.
+
 ## [0.5.0] - Development Preview
 
 Tested against a stand-in for WHMCS; not yet run in a WHMCS install. **Read "Folder change" in docs/MIGRATION.md before uploading.**

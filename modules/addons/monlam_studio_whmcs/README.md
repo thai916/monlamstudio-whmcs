@@ -1,6 +1,6 @@
 # Monlam Studio WHMCS
 
-**Invoice, Payment & Billing Automation for WHMCS** — version **0.5.0 — Development Preview**
+**Invoice, Payment & Billing Automation for WHMCS** — version **0.6.2 — Development Preview**
 Developed by **Yak Brains** for **Monlam Designs** · Licence **AGPL-3.0-only** · module id `monlam_studio_whmcs` (installs to `modules/addons/monlam_studio_whmcs/`)
 
 One lightweight WHMCS addon with three independently managed features:
@@ -25,7 +25,7 @@ WHMCS 8.x with PHP ≥ 7.4 (statically reviewed; runtime-tested only on WHMCS 8.
 
 ## Documentation
 
-`docs/INSTALLATION.md` · `docs/MIGRATION.md` · `docs/SAFE-SHUTDOWN.md` · `docs/ARCHITECTURE.md` · `docs/SECURITY-AUDIT.md` · `docs/TEST-RESULTS.md` · `docs/KNOWN-LIMITATIONS.md` · `docs/PRE-PRODUCTION-CHECKLIST.md` · `docs/IMPLEMENTATION-PLAN.md` · feature guides `docs/PAUSE-REMINDERS-GUIDE.md`, `docs/QUICKPAY-RECONCILIATION.md`, `docs/WORDPRESS-DUE-DATE.md`.
+`docs/INSTALLATION.md` · `docs/UPDATES.md` · `docs/MIGRATION.md` · `docs/SAFE-SHUTDOWN.md` · `docs/ARCHITECTURE.md` · `docs/SECURITY-AUDIT.md` · `docs/TEST-RESULTS.md` · `docs/KNOWN-LIMITATIONS.md` · `docs/PRE-PRODUCTION-CHECKLIST.md` · `docs/IMPLEMENTATION-PLAN.md` · feature guides `docs/PAUSE-REMINDERS-GUIDE.md`, `docs/QUICKPAY-RECONCILIATION.md`, `docs/WORDPRESS-DUE-DATE.md`.
 
 ## Payment button for invoice email templates (unchanged merge field)
 

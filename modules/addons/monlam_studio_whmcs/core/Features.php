@@ -6,7 +6,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-namespace MonlamWhmcsSuite\Core;
+namespace MonlamStudioWhmcs\Core;
 
 if (!defined('WHMCS')) {
     die('This file cannot be accessed directly');
@@ -71,12 +71,12 @@ final class Features
         }
         try {
             if ($feature === 'quick_pay') {
-                require_once MDBS_DIR . '/features/quick_pay/lib/bootstrap.php';
+                require_once MONLAM_STUDIO_DIR . '/features/quick_pay/lib/bootstrap.php';
             } elseif ($feature === 'pause_reminders') {
-                require_once MDBS_DIR . '/features/pause_reminders/lib/bootstrap.php';
-                \MonlamWhmcsSuite\PauseReminders\Support::setNewOperationsAllowed(self::newOperationsAllowed($feature));
+                require_once MONLAM_STUDIO_DIR . '/features/pause_reminders/lib/bootstrap.php';
+                \MonlamStudioWhmcs\PauseReminders\Support::setNewOperationsAllowed(self::newOperationsAllowed($feature));
             } elseif ($feature === 'billing_due') {
-                require_once MDBS_DIR . '/features/billing_due/lib/bootstrap.php';
+                require_once MONLAM_STUDIO_DIR . '/features/billing_due/lib/bootstrap.php';
             } else {
                 return false;
             }

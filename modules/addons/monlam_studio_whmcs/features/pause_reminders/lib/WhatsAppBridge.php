@@ -15,7 +15,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-namespace MonlamWhmcsSuite\PauseReminders;
+namespace MonlamStudioWhmcs\PauseReminders;
 
 use WHMCS\Database\Capsule;
 
@@ -96,7 +96,7 @@ final class WhatsAppBridge
     /** Pause Reminders runs (suite loaded, feature not inactive): the same condition as the EmailPreSend guard. */
     public static function pauseHonoured(): bool
     {
-        $features = '\\MonlamWhmcsSuite\\Core\\Features';
+        $features = '\\MonlamStudioWhmcs\\Core\\Features';
         try {
             return class_exists($features, false) && $features::active('pause_reminders');
         } catch (\Throwable $e) {
@@ -122,13 +122,13 @@ final class WhatsAppBridge
      */
     public static function paymentUrl(int $invoiceId): string
     {
-        $features = '\\MonlamWhmcsSuite\\Core\\Features';
+        $features = '\\MonlamStudioWhmcs\\Core\\Features';
         if (!class_exists($features, false)) {
             return '';
         }
         try {
             $r = $features::run('quick_pay', function () use ($invoiceId) {
-                $c = '\\MonlamWhmcsSuite\\QuickPay\\HookHandlers';
+                $c = '\\MonlamStudioWhmcs\\QuickPay\\HookHandlers';
                 return $c::emailPreSend(array('messagename' => 'Invoice Payment Reminder', 'relid' => $invoiceId));
             }, array());
             return is_array($r) && isset($r['md_payment_url']) ? (string) $r['md_payment_url'] : '';

@@ -56,7 +56,7 @@ foreach ($classes as $class) {
             echo "  [FAIL] $method\n         " . get_class($e) . ': ' . $e->getMessage() . "\n";
             echo '         at ' . basename($e->getFile()) . ':' . $e->getLine() . "\n";
         }
-        \MonlamWhmcsSuite\PauseReminders\Support::setNow(null);
+        \MonlamStudioWhmcs\PauseReminders\Support::setNow(null);
     }
 }
 

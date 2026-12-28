@@ -7,8 +7,8 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-use MonlamWhmcsSuite\PauseReminders\AdminController;
-use MonlamWhmcsSuite\PauseReminders\Support;
+use MonlamStudioWhmcs\PauseReminders\AdminController;
+use MonlamStudioWhmcs\PauseReminders\Support;
 
 class AdminControllerTest extends TestCase
 {

@@ -28,7 +28,7 @@ foreach ([
     'tblconfiguration (setting varchar(64), value text)', 'tbladdonmodules (id int auto_increment primary key, module varchar(64), setting varchar(64), value text)',
     'tblactivitylog (id int auto_increment primary key, date datetime, description text)', 'tbladmins (id int, roleid int)', 'tblproducts (id int, name varchar(64))',
     "tblhosting (id int primary key, userid int, packageid int, domain varchar(255), domainstatus varchar(20), nextduedate date, billingcycle varchar(20))",
-    'tblclients (id int, currency int)', 'tblcurrencies (id int, code char(3))', 'tblinvoices (id int primary key, userid int, status varchar(20), duedate date)', 'tblinvoiceitems (id int auto_increment primary key, invoiceid int, userid int, type varchar(20), relid int)',
+    'tblclients (id int, currency int)', 'tblcurrencies (id int, code char(3))', 'tblinvoices (id int primary key, userid int, status varchar(20), duedate date, paymentmethod varchar(20) default "razorpay")', 'tblpaymentgateways (gateway varchar(20), setting varchar(20), value text)', 'tblinvoiceitems (id int auto_increment primary key, invoiceid int, userid int, type varchar(20), relid int)',
 ] as $ddl) {
     $pdo->exec("CREATE TABLE $ddl ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 }
@@ -82,11 +82,11 @@ t('before the upgrade has run, the endpoint answers "disabled"', function () use
 });
 require "$web/modules/addons/monlam_studio_whmcs/monlam_studio_whmcs.php";
 t('upgrade creates the tables, keeps other feature states and leaves the new feature off; repeating it is harmless', function () use ($ask, $err) {
-    MonlamWhmcsSuite\Core\Kv::install();
-    MonlamWhmcsSuite\Core\Kv::set('state:quick_pay', 'enabled');
+    MonlamStudioWhmcs\Core\Kv::install();
+    MonlamStudioWhmcs\Core\Kv::set('state:quick_pay', 'enabled');
     monlam_studio_whmcs_upgrade(['version' => '0.3.5']);
     monlam_studio_whmcs_upgrade(['version' => '0.3.5']);
-    eq(['enabled', 'disabled', 'disabled'], array_map(['MonlamWhmcsSuite\Core\Features', 'state'], ['quick_pay', 'pause_reminders', 'billing_due']));
+    eq(['enabled', 'disabled', 'disabled'], array_map(['MonlamStudioWhmcs\Core\Features', 'state'], ['quick_pay', 'pause_reminders', 'billing_due']));
     eq($err('disabled', 403), $ask('example.org', 'x'));
 });
 
@@ -109,7 +109,7 @@ t('search, single-service view and other tabs render', function () use ($admin, 
     ok(strpos($r[1], 'suspended.org') !== false && strpos($r[1], 'twice.org') === false);
     foreach (['overview', 'settings', 'logs', 'pause_reminders'] as $f) {
         $r = $admin('module=monlam_studio_whmcs&feature=' . $f);
-        ok($r[0] === 200 && strpos($r[1], 'unexpected error') === false && strpos($r[1], 'v0.5.0') !== false, $f);
+        ok($r[0] === 200 && strpos($r[1], 'unexpected error') === false && strpos($r[1], 'v0.6.2') !== false, $f);
     }
 });
 t('changes need the token, addon access and the permission', function () use ($admin, $tab) {
@@ -166,6 +166,36 @@ t('per-service setting wins over the default; suspended and overdue works; no pa
     $admin($tab, ['token' => 'stub-token', 'monlam_billing_action' => 'set_mode', 'service' => 5, 'mode' => '']);
     $r = $ask('notexample.org', $key(5))[1];
     eq(['1_month', false, 50], [$r['mode'], $r['show'], $r['days_until_due']]);
+});
+t('pay_url is the Quick Pay link when there is one, else the invoice page', function () use ($ask, $key, $http) {
+    DB::table('tblclients')->insert(['id' => 10, 'currency' => 1]);
+    DB::table('tblcurrencies')->insert(['id' => 1, 'code' => 'INR']);
+    $page = 'https://billing.example.net/viewinvoice.php?id=102';
+    $url = function () use ($ask, $key) { return $ask('example.org', $key(1))[1]['pay_url']; };
+    eq($page, $url(), 'Razorpay gateway not active');
+    DB::table('tblpaymentgateways')->insert(['gateway' => 'razorpay', 'setting' => 'type', 'value' => 'CC']);
+    $guest = $url();
+    ok((bool) preg_match('#^https://billing\.example\.net(/modules/addons/monlam_studio_whmcs/pay\.php\?token=[A-Za-z0-9_-]{43})$#', $guest, $m), $guest);
+    eq($guest, $url(), 'permanent');
+    eq(['md_payment_url' => $guest], (function () {
+        DB::schema()->create('tblemailtemplates', function ($t) { $t->string('name'); $t->string('type'); });
+        DB::table('tblemailtemplates')->insert(['name' => 'Invoice Created', 'type' => 'invoice']);
+        MonlamStudioWhmcs\Core\Features::reset();
+        MonlamStudioWhmcs\Core\Features::load('quick_pay');
+        return MonlamStudioWhmcs\QuickPay\HookHandlers::emailPreSend(['messagename' => 'Invoice Created', 'relid' => 102]);
+    })(), 'same link as in emails');
+    $r = $http($m[1], null);
+    ok($r[0] === 200 && strpos($r[1], '1,180.00') !== false, 'the link opens without a login: ' . $r[0] . ' ' . substr(strip_tags($r[1]), 0, 200));
+    DB::table('tblinvoices')->where('id', 102)->update(['paymentmethod' => 'banktransfer']);
+    eq($page, $url(), 'other payment method');
+    DB::table('tblinvoices')->where('id', 102)->update(['paymentmethod' => 'razorpay']);
+    DB::table('mod_md_quickpay_tokens')->where('invoice_id', 102)->update(['status' => 'revoked']);
+    eq($page, $url(), 'revoked');
+    DB::table('mod_md_quickpay_tokens')->where('invoice_id', 102)->update(['status' => 'active']);
+    DB::table('mod_md_bsuite_kv')->where('k', 'state:quick_pay')->update(['v' => 'disabled']);
+    eq($page, $url(), 'Quick Pay off');
+    DB::table('mod_md_bsuite_kv')->where('k', 'state:quick_pay')->update(['v' => 'enabled']);
+    eq($guest, $url());
 });
 t('free service has no date', function () use ($ask, $key) {
     $r = $ask('free.org', $key(4))[1];
@@ -224,8 +254,8 @@ t('failures are logged without key or signature, at most 30 per address and hour
 });
 t('daily cron removes old counters', function () {
     DB::table('mod_monlam_billing_hits')->insert(['bucket' => 'old', 'window_start' => time() - 90000, 'cnt' => 1]);
-    MonlamWhmcsSuite\Core\Features::reset();
-    MonlamWhmcsSuite\Core\Hooks::dailyCron();
+    MonlamStudioWhmcs\Core\Features::reset();
+    MonlamStudioWhmcs\Core\Hooks::dailyCron();
     ok(!DB::table('mod_monlam_billing_hits')->where('bucket', 'old')->exists() && DB::table('mod_monlam_billing_hits')->count() > 0);
 });
 group('Move from the old folder (monlam_whmcssuite)');
@@ -244,6 +274,7 @@ t('activation is refused while the old folder still holds the old code', functio
     $r = monlam_studio_whmcs_activate();
     file_put_contents("$old/hooks.php", $stub);
     eq('error', $r['status']);
+    ok(strpos($r['description'], 'Do not deactivate the old entry yet') !== false);
     eq([], $settings('monlam_studio_whmcs'));
 });
 t('activation copies fields and access roles, keeps secrets, site keys and feature states, and never overwrites', function () use ($settings, $kept, $web) {
@@ -261,9 +292,9 @@ t('activation copies fields and access roles, keeps secrets, site keys and featu
 });
 t('old addresses answer like the new ones, before and after the old entry is deactivated', function () use ($http, $reset, $key) {
     DB::table('mod_monlam_sitekeys')->where('serviceid', 1)->update(['mode' => 'always']);
-    $token = MonlamWhmcsSuite\QuickPay\TokenService::tokenFor(100, 10); // invoice 100 is paid
+    $token = MonlamStudioWhmcs\QuickPay\TokenService::tokenFor(100, 10); // invoice 100 is paid
     $body = '{"event":"some.other_event"}';
-    $signature = hash_hmac('sha256', $body, MonlamWhmcsSuite\QuickPay\Secrets::get('webhook_secret'));
+    $signature = hash_hmac('sha256', $body, MonlamStudioWhmcs\QuickPay\Secrets::get('webhook_secret'));
     foreach (['old entry active', 'old entry deactivated'] as $phase) {
         $reset();
         foreach (['/modules/addons/monlam_studio_whmcs', '/modules/addons/monlam_whmcssuite'] as $dir) {

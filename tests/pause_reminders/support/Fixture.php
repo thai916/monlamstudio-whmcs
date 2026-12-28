@@ -6,10 +6,10 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-use MonlamWhmcsSuite\PauseReminders\AuditLogger;
-use MonlamWhmcsSuite\PauseReminders\HostingProtectionManager;
-use MonlamWhmcsSuite\PauseReminders\ReminderManager;
-use MonlamWhmcsSuite\PauseReminders\Support;
+use MonlamStudioWhmcs\PauseReminders\AuditLogger;
+use MonlamStudioWhmcs\PauseReminders\HostingProtectionManager;
+use MonlamStudioWhmcs\PauseReminders\ReminderManager;
+use MonlamStudioWhmcs\PauseReminders\Support;
 
 class Fixture
 {

@@ -45,7 +45,7 @@ It consolidates two earlier standalone projects (MD Pause Reminders v0.1, MD Qui
 | Razorpay | mocked API only; official `razorpay-whmcs` module required for Quick Pay but **never run alongside** |
 
 ## Installation
-1. Build the package with `php tools/build.php` (writes `monlam_studio_whmcs<version>.zip`, e.g. `monlam_studio_whmcs0.5.zip`, plus a checksummed copy in `dist/`). The older v0.1.0 package (identifier `mdbillingsuite_whmcs`) is on the [GitHub releases](../../releases) page; upgrading from it is described in [`docs/MIGRATION.md`](modules/addons/monlam_studio_whmcs/docs/MIGRATION.md).
+1. Build the package with `php tools/build.php` (writes `monlam_studio_whmcs<version>.zip`, e.g. `monlam_studio_whmcs0.6.zip`, plus a checksummed copy in `dist/`). The older v0.1.0 package (identifier `mdbillingsuite_whmcs`) is on the [GitHub releases](../../releases) page; upgrading from it is described in [`docs/MIGRATION.md`](modules/addons/monlam_studio_whmcs/docs/MIGRATION.md).
 2. **Upgrading from 0.4.0 or older? Follow "Folder change" in [`docs/MIGRATION.md`](modules/addons/monlam_studio_whmcs/docs/MIGRATION.md).** Otherwise extract into the WHMCS root so you get **`modules/addons/monlam_studio_whmcs/`** (main file `monlam_studio_whmcs.php`).
 3. *Setup ▸ Addon Modules ▸ Monlam Studio WHMCS ▸ Activate*. Tables are created and all features start **disabled**.
 4. Under **Access Control** grant your administrator roles access. Roles need the WHMCS permissions *Manage Invoice* and *Configure Addon Modules* for state changes.
@@ -53,6 +53,9 @@ It consolidates two earlier standalone projects (MD Pause Reminders v0.1, MD Qui
 
 ## Configuration
 *Addons ▸ Monlam Studio WHMCS ▸ Settings* switches each feature independently. Addon fields (Setup ▸ Addon Modules ▸ Configure): hosting protection on/off, extra reminder templates, long-pause indicator, Razorpay link validity, allow test keys, apply test payments (staging only), visitor-IP source, allow `http://` (development only).
+
+## Updates
+*Addons ▸ Monlam Studio WHMCS ▸ Updates* installs the newest GitHub release with one click. How to publish a release and set up the token: [`docs/UPDATES.md`](modules/addons/monlam_studio_whmcs/docs/UPDATES.md).
 
 ## Quick Pay setup
 1. Install, activate and configure the **official Razorpay gateway** (Quick Pay reuses its key id/secret; they are never stored or modified by this addon).

@@ -1,6 +1,6 @@
 <?php
 /**
- * Monlam Studio WHMCS - unified admin area (Overview, Pause Reminders, Quick Pay, WordPress Due Dates, Activity Logs, Settings).
+ * Monlam Studio WHMCS - unified admin area (Overview, Pause Reminders, Quick Pay, WordPress Due Dates, Activity Logs, Settings, Updates).
  * Native WHMCS styling only. Every state change is a POST protected by the WHMCS admin token and a
  * server-side permission check; nothing relies on a button being hidden.
  *
@@ -8,7 +8,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-namespace MonlamWhmcsSuite\Core;
+namespace MonlamStudioWhmcs\Core;
 
 use WHMCS\Database\Capsule;
 
@@ -18,7 +18,7 @@ if (!defined('WHMCS')) {
 
 final class AdminRouter
 {
-    const VIEWS = array('overview' => 'Overview', 'pause_reminders' => 'Pause Reminders', 'quick_pay' => 'Quick Pay', 'billing_due' => 'WordPress Due Dates', 'logs' => 'Activity Logs', 'settings' => 'Settings');
+    const VIEWS = array('overview' => 'Overview', 'pause_reminders' => 'Pause Reminders', 'quick_pay' => 'Quick Pay', 'billing_due' => 'WordPress Due Dates', 'logs' => 'Activity Logs', 'settings' => 'Settings', 'updates' => 'Updates');
 
     private static function e($v): string
     {
@@ -46,7 +46,7 @@ final class AdminRouter
             }
             $nav = '<ul class="nav nav-tabs" style="margin-bottom:15px">';
             foreach (self::VIEWS as $key => $label) {
-                $nav .= '<li' . ($key === $view ? ' class="active"' : '') . '><a href="' . self::e($base . '&feature=' . $key) . '">' . self::e($label) . '</a></li>';
+                $nav .= '<li' . ($key === $view ? ' class="active"' : '') . '><a href="' . self::e($base . '&feature=' . $key) . '">' . self::e($label) . ($key === 'updates' ? self::updateBadge() : '') . '</a></li>';
             }
             $nav .= '</ul>';
             switch ($view) {
@@ -65,16 +65,32 @@ final class AdminRouter
                 case 'settings':
                     $body = self::settings($base);
                     break;
+                case 'updates':
+                    require_once __DIR__ . '/UpdatesPage.php';
+                    $body = UpdatesPage::render($base);
+                    break;
                 default:
                     $body = self::overview($base);
             }
-            return $nav . $body . '<p class="text-muted small" style="margin-top:20px">Monlam Studio WHMCS v' . self::e(MDBS_VERSION)
+            return $nav . $body . '<p class="text-muted small" style="margin-top:20px">Monlam Studio WHMCS v' . self::e(MONLAM_STUDIO_VERSION)
                 . ' &middot; Development Preview &middot; Yak Brains &middot; AGPL-3.0-only</p>';
         } catch (\Throwable $e) {
             if (function_exists('logActivity')) {
                 logActivity('Monlam Studio WHMCS: admin page error - ' . substr(get_class($e) . ': ' . $e->getMessage(), 0, 250));
             }
             return self::alert('danger', 'An unexpected error occurred; see the System Activity Log.');
+        }
+    }
+
+    /** Loaded on demand and contained: a fault in the updater must not take the other tabs down. */
+    private static function updateBadge(): string
+    {
+        try {
+            require_once __DIR__ . '/UpdatesPage.php';
+            $version = UpdatesPage::available();
+            return $version === '' ? '' : ' <span class="label label-warning">' . self::e($version) . '</span>';
+        } catch (\Throwable $e) {
+            return '';
         }
     }
 
@@ -111,8 +127,8 @@ final class AdminRouter
             }
         }
         $token = function_exists('generate_token') ? (string) generate_token('plain') : '';
-        $ageDays = isset($vars['age_days']) ? (int) $vars['age_days'] : \MonlamWhmcsSuite\PauseReminders\Support::DEFAULT_AGE_DAYS;
-        $P = '\\MonlamWhmcsSuite\\PauseReminders\\';
+        $ageDays = isset($vars['age_days']) ? (int) $vars['age_days'] : \MonlamStudioWhmcs\PauseReminders\Support::DEFAULT_AGE_DAYS;
+        $P = '\\MonlamStudioWhmcs\\PauseReminders\\';
         $cont = $P . 'Container';
         $ctl = $P . 'AdminController';
         $controller = new $ctl($cont::reminders(), $cont::hosting(), $cont::store(), $cont::gateway(), $base . '&feature=pause_reminders', Access::adminId(), $token, $ageDays);
@@ -130,7 +146,7 @@ final class AdminRouter
             $out .= self::alert('warning', 'Quick Pay is "' . Features::state('quick_pay') . '": no new payment links are issued. Reconciliation of existing links and payments continues.');
         }
         $vars['modulelink'] = $base . '&feature=quick_pay';
-        $ui = '\\MonlamWhmcsSuite\\QuickPay\\AdminUi';
+        $ui = '\\MonlamStudioWhmcs\\QuickPay\\AdminUi';
         return $out . $ui::render($vars);
     }
 
@@ -144,7 +160,7 @@ final class AdminRouter
         if (Features::state('billing_due') !== 'enabled') {
             $out .= self::alert('warning', 'This feature is "' . Features::state('billing_due') . '": WordPress sites get the answer "disabled". Enable it on the Settings tab.');
         }
-        return $out . \MonlamWhmcsSuite\BillingDue\AdminUi::render($base);
+        return $out . \MonlamStudioWhmcs\BillingDue\AdminUi::render($base);
     }
 
     private static function logs(): string
@@ -199,7 +215,7 @@ final class AdminRouter
             }
         }
         if (Features::state('quick_pay') === 'enabled' && Features::load('quick_pay') && Legacy::conflict('quick_pay') === null) {
-            $cfg = '\\MonlamWhmcsSuite\\QuickPay\\Services';
+            $cfg = '\\MonlamStudioWhmcs\\QuickPay\\Services';
             if ($cfg::gatewayConfig()->credentials() === null) {
                 $warn[] = 'Quick Pay is enabled but the official Razorpay gateway is unavailable: no payment URLs will be issued.';
             }

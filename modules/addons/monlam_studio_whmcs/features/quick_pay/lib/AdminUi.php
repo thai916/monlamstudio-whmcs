@@ -3,7 +3,7 @@
  * MD Quick Pay — minimal admin page (native WHMCS styling, no templates modified).
  */
 
-namespace MonlamWhmcsSuite\QuickPay;
+namespace MonlamStudioWhmcs\QuickPay;
 
 use WHMCS\Database\Capsule;
 
@@ -151,7 +151,7 @@ final class AdminUi
     /** The last webhook call and what it answered: shows at a glance whether Razorpay's webhooks get through. */
     private static function lastWebhook(): string
     {
-        $last = \MonlamWhmcsSuite\Core\Kv::tableExists() ? \MonlamWhmcsSuite\Core\Kv::get('qp_webhook_last') : '';
+        $last = \MonlamStudioWhmcs\Core\Kv::tableExists() ? \MonlamStudioWhmcs\Core\Kv::get('qp_webhook_last') : '';
         if ($last === '') {
             return '<span class="label label-warning">none yet</span> Check the webhook URL, mode (test/live) and events in the Razorpay dashboard.';
         }
@@ -187,7 +187,7 @@ final class AdminUi
             ['Live (non-terminal) links', (string) $live],
             ['Payments needing attention', $review > 0 ? '<span class="label label-danger">' . $review . '</span>' : '0'],
         ];
-        $h = '<div class="panel panel-default"><div class="panel-heading"><strong>Quick Pay</strong> <span class="label label-warning">v' . Security::e(MDBS_VERSION) . ' Development Preview</span></div>'
+        $h = '<div class="panel panel-default"><div class="panel-heading"><strong>Quick Pay</strong> <span class="label label-warning">v' . Security::e(MONLAM_STUDIO_VERSION) . ' Development Preview</span></div>'
             . '<table class="table"><tbody>';
         foreach ($rows as [$k, $v]) {
             $h .= '<tr><td style="width:240px"><strong>' . Security::e($k) . '</strong></td><td>' . $v . '</td></tr>';

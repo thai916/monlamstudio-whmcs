@@ -17,7 +17,6 @@ $main = 'monlam_studio_whmcs';
 $shipped = [$main, 'monlam_whmcssuite'];   // the addon, and the forwarding stub in its former folder
 $dist = $root . '/dist';
 $manifestFile = __DIR__ . '/manifest.txt';
-const FIXED_MTIME = 1767225600; // 2026-01-01T00:00:00Z: the archive must not depend on build time
 
 function fail(string $m): void
 {
@@ -27,13 +26,17 @@ function fail(string $m): void
 
 // ---- version -------------------------------------------------------------------------------
 $boot = (string) file_get_contents("$src/$main/core/bootstrap.php");
-if (!preg_match("/define\('MDBS_VERSION', '([0-9]+\.[0-9]+\.[0-9]+)'\)/", $boot, $m)) {
-    fail('MDBS_VERSION not found in core/bootstrap.php');
+if (!preg_match("/define\('MONLAM_STUDIO_VERSION', '([0-9]+\.[0-9]+\.[0-9]+)'\)/", $boot, $m)) {
+    fail('MONLAM_STUDIO_VERSION not found in core/bootstrap.php');
 }
 $version = $m[1];
+// The archive must not depend on build time, but the file date must change with every version: PHP's opcache reloads a file only when
+// its date differs. One minute per version step from 2026-01-01T00:00:00Z.
+list($major, $minor, $patch) = array_map('intval', explode('.', $version));
+$mtime = 1767225600 + 60 * ($major * 10000 + $minor * 100 + $patch);
 $qpBoot = (string) file_get_contents("$src/$main/features/quick_pay/lib/bootstrap.php");
-if (!preg_match("/define\('MDBS_VERSION', '([0-9.]+)'\)/", $qpBoot, $m2) || $m2[1] !== $version) {
-    fail('Quick Pay bootstrap carries a different MDBS_VERSION');
+if (!preg_match("/define\('MONLAM_STUDIO_VERSION', '([0-9.]+)'\)/", $qpBoot, $m2) || $m2[1] !== $version) {
+    fail('Quick Pay bootstrap carries a different MONLAM_STUDIO_VERSION');
 }
 $changelog = (string) file_get_contents("$src/$main/CHANGELOG.md");
 if (strpos($changelog, "## [$version]") === false) {
@@ -155,7 +158,7 @@ if ($errors) {
 }
 
 // ---- build ---------------------------------------------------------------------------------
-function build(string $src, array $files, string $target): void
+function build(string $src, array $files, string $target, int $mtime): void
 {
     if (!is_dir(dirname($target))) {
         mkdir(dirname($target), 0777, true);
@@ -168,7 +171,7 @@ function build(string $src, array $files, string $target): void
     foreach ($files as $rel) {
         $name = 'modules/addons/' . $rel;
         $zip->addFromString($name, (string) file_get_contents("$src/$rel"));
-        $zip->setMtimeName($name, FIXED_MTIME);
+        $zip->setMtimeName($name, $mtime);
         $zip->setCompressionName($name, ZipArchive::CM_DEFLATE, 9);
         $zip->setExternalAttributesName($name, ZipArchive::OPSYS_UNIX, 0100644 << 16);
     }
@@ -179,12 +182,12 @@ function build(string $src, array $files, string $target): void
 }
 
 $target = "$dist/monlam_studio_whmcs-$version-development-preview.zip";
-build($src, $files, $target);
+build($src, $files, $target, $mtime);
 $hash = hash_file('sha256', $target);
 
 if (in_array('--verify', $argv, true)) {
     $second = "$dist/.verify.zip";
-    build($src, $files, $second);
+    build($src, $files, $second, $mtime);
     $same = hash_file('sha256', $second) === $hash;
     @unlink($second);
     if (!$same) {
@@ -211,13 +214,16 @@ echo "version : $version (Development Preview)\n";
 echo "archive : $target\n";
 echo "sha256  : $hash\n";
 echo 'files   : ' . count($names) . ' (' . number_format(filesize($target)) . " bytes)\n";
-// ---- convenience copy in the repository root: monlam_studio_whmcs<version>.zip (underscore, owner rule since 0.3.2) ---------------
-// "0.3.0" is written as "0.3"; older copies are removed so only the current version remains. Never committed (.gitignore).
+// ---- convenience copy: monlam_studio_whmcs<version>.zip ---------------------------------------------------------
+// Written to the folder in `git config monlam.zipdir` (owner's PC: D:/AI, owner rule since 0.6.1), else the repository
+// root. "0.3.0" is written as "0.3". Only a zip of the same version is overwritten: older versions are kept (owner
+// rule). Never committed (.gitignore).
 $short = preg_replace('/\.0$/', '', $version);
-foreach (array_merge(glob("$root/monlam_studio_whmcs*.zip") ?: [], glob("$root/monlam_whmcssuite*.zip") ?: [], glob("$root/monlam-whmcssuite*.zip") ?: []) as $old) {
-    @unlink($old);
+$zipDir = trim((string) @shell_exec('git -C ' . escapeshellarg($root) . ' config --get monlam.zipdir'));
+if ($zipDir === '' || !is_dir($zipDir)) {
+    $zipDir = $root;
 }
-$named = "$root/monlam_studio_whmcs$short.zip";
+$named = rtrim(str_replace('\\', '/', $zipDir), '/') . "/monlam_studio_whmcs$short.zip";
 if (!copy($target, $named)) {
     fail("could not write $named");
 }

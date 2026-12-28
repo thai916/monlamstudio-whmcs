@@ -23,7 +23,7 @@ use Lkn\HookNotification\Core\Notification\Domain\NotificationParameter;
 use Lkn\HookNotification\Core\Notification\Domain\NotificationParameterCollection;
 use Lkn\HookNotification\Core\NotificationReport\Domain\NotificationReportCategory;
 use Lkn\HookNotification\Core\Shared\Infrastructure\Hooks;
-use MonlamWhmcsSuite\PauseReminders\WhatsAppBridge;
+use MonlamStudioWhmcs\PauseReminders\WhatsAppBridge;
 
 if (!defined('WHMCS')) {
     die('This file cannot be accessed directly');

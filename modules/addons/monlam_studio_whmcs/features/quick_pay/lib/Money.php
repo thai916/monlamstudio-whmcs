@@ -6,7 +6,7 @@
  * decimal strings never goes through floating point.
  */
 
-namespace MonlamWhmcsSuite\QuickPay;
+namespace MonlamStudioWhmcs\QuickPay;
 
 if (!defined('MDBS_QP_LIB')) {
     die('This file cannot be accessed directly');

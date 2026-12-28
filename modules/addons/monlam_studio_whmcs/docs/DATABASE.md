@@ -86,3 +86,5 @@ numbered migrations in order; it is safe to run repeatedly.
 `mod_monlam_sitekeys`: `serviceid` **PK** (tblhosting.id), `sitekey` (`e1:` + WHMCS `encrypt()` ciphertext), `mode` (`off`, `always`, `1_month`, `2_months`; `NULL` = global default), `created_at`, `last_seen_at`. The global default is the `billing_due:default_mode` row of `mod_md_bsuite_kv`.
 
 `mod_monlam_billing_hits`: rate-limit counters, `(bucket, window_start)` **PK**, `cnt`. Buckets are hashed; rows older than 24 h are purged by `DailyCronJob`.
+
+The Updates tab uses three rows of `mod_md_bsuite_kv`: `update:token` (`e1:` + WHMCS `encrypt()` ciphertext), `update:check` (last answer from GitHub) and `update:install` (last update and its backup file).

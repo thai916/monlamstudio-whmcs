@@ -6,7 +6,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-namespace MonlamWhmcsSuite\Core;
+namespace MonlamStudioWhmcs\Core;
 
 use WHMCS\Database\Capsule;
 
@@ -25,13 +25,13 @@ final class Lifecycle
                 throw new \RuntimeException(Features::LABELS[$feature] . ' could not be loaded: ' . Features::loadError($feature));
             }
         }
-        \MonlamWhmcsSuite\PauseReminders\Schema::install();
-        \MonlamWhmcsSuite\QuickPay\Schema::install();
-        \MonlamWhmcsSuite\BillingDue\Schema::install();
+        \MonlamStudioWhmcs\PauseReminders\Schema::install();
+        \MonlamStudioWhmcs\QuickPay\Schema::install();
+        \MonlamStudioWhmcs\BillingDue\Schema::install();
         if (function_exists('encrypt') && function_exists('decrypt')) {
             // Never regenerated: keeps issued payment URLs and the configured Razorpay webhook valid.
-            \MonlamWhmcsSuite\QuickPay\Secrets::ensure('token_secret');
-            \MonlamWhmcsSuite\QuickPay\Secrets::ensure('webhook_secret');
+            \MonlamStudioWhmcs\QuickPay\Secrets::ensure('token_secret');
+            \MonlamStudioWhmcs\QuickPay\Secrets::ensure('webhook_secret');
         } else {
             $notes[] = 'WHMCS encrypt()/decrypt() unavailable: Quick Pay secrets were not created.';
         }
@@ -41,7 +41,7 @@ final class Lifecycle
             }
         }
         Kv::set('schema_version', '1');
-        Kv::set('installed_version', MDBS_VERSION);
+        Kv::set('installed_version', MONLAM_STUDIO_VERSION);
         return $notes;
     }
 
@@ -83,7 +83,7 @@ final class Lifecycle
                 $notes[] = 'Settings and access roles were copied from the old folder: check them under Configure, then deactivate the old entry.';
             }
             // The WhatsApp adapter names this folder: refresh it now, not at the next daily cron.
-            \MonlamWhmcsSuite\PauseReminders\WhatsAppBridge::sync();
+            \MonlamStudioWhmcs\PauseReminders\WhatsAppBridge::sync();
             return array('status' => 'success', 'description' => 'Monlam Studio WHMCS activated. All features are DISABLED for new operations until enabled under Addons > Monlam Studio WHMCS > Settings. '
                 . implode(' ', $notes));
         } catch (\Throwable $e) {
@@ -109,7 +109,7 @@ final class Lifecycle
             if ($pr['unresolved_services'] + $pr['open_claims'] > 0) {
                 if (Features::load('pause_reminders')) {
                     $admin = Access::adminId();
-                    $result = \MonlamWhmcsSuite\PauseReminders\Container::hosting()->prepareForDeactivation($admin > 0 ? $admin : null);
+                    $result = \MonlamStudioWhmcs\PauseReminders\Container::hosting()->prepareForDeactivation($admin > 0 ? $admin : null);
                     if (count($result['unresolved']) > 0) {
                         return array('status' => 'error', 'description' => 'Monlam Studio WHMCS cannot be deactivated: ' . count($result['unresolved'])
                             . ' hosting service(s) could not be restored safely. Resolve them under Pause Reminders > Hosting protection, then deactivate.');

@@ -10,7 +10,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-namespace MonlamWhmcsSuite\PauseReminders;
+namespace MonlamStudioWhmcs\PauseReminders;
 
 if (!defined('WHMCS')) {
     die('This file cannot be accessed directly');
@@ -257,7 +257,7 @@ final class AdminController
             call_user_func($this->redirector, $invoiceId, $page);
             return;
         }
-        $url = \MonlamWhmcsSuite\Core\Access::invoicePageUrl($invoiceId, $page);
+        $url = \MonlamStudioWhmcs\Core\Access::invoicePageUrl($invoiceId, $page);
         if (!headers_sent()) {
             header('Location: ' . $url, true, 303);
             exit;
