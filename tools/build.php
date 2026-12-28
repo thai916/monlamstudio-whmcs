@@ -211,13 +211,16 @@ echo "version : $version (Development Preview)\n";
 echo "archive : $target\n";
 echo "sha256  : $hash\n";
 echo 'files   : ' . count($names) . ' (' . number_format(filesize($target)) . " bytes)\n";
-// ---- convenience copy in the repository root: monlam_studio_whmcs<version>.zip (underscore, owner rule since 0.3.2) ---------------
-// "0.3.0" is written as "0.3"; older copies are removed so only the current version remains. Never committed (.gitignore).
+// ---- convenience copy: monlam_studio_whmcs<version>.zip ---------------------------------------------------------
+// Written to the folder in `git config monlam.zipdir` (owner's PC: D:/AI, owner rule since 0.6.1), else the repository
+// root. "0.3.0" is written as "0.3". Only a zip of the same version is overwritten: older versions are kept (owner
+// rule). Never committed (.gitignore).
 $short = preg_replace('/\.0$/', '', $version);
-foreach (array_merge(glob("$root/monlam_studio_whmcs*.zip") ?: [], glob("$root/monlam_whmcssuite*.zip") ?: [], glob("$root/monlam-whmcssuite*.zip") ?: []) as $old) {
-    @unlink($old);
+$zipDir = trim((string) @shell_exec('git -C ' . escapeshellarg($root) . ' config --get monlam.zipdir'));
+if ($zipDir === '' || !is_dir($zipDir)) {
+    $zipDir = $root;
 }
-$named = "$root/monlam_studio_whmcs$short.zip";
+$named = rtrim(str_replace('\\', '/', $zipDir), '/') . "/monlam_studio_whmcs$short.zip";
 if (!copy($target, $named)) {
     fail("could not write $named");
 }
