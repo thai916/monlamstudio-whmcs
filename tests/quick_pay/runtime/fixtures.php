@@ -110,7 +110,7 @@ final class Fixtures
             \WHMCS\Config\Setting::setValue('ActiveAddonModules', 'monlam_studio_whmcs');
             \WHMCS\Config\Setting::setValue('AddonModulesHooks', 'monlam_studio_whmcs');
         }
-        \MonlamWhmcsSuite\QuickPay\Settings::flush();
+        \MonlamStudioWhmcs\QuickPay\Settings::flush();
         return (array) $res;
     }
 
@@ -125,7 +125,7 @@ final class Fixtures
             \WHMCS\Config\Setting::setValue('ActiveAddonModules', '');
             \WHMCS\Config\Setting::setValue('AddonModulesHooks', '');
         }
-        \MonlamWhmcsSuite\QuickPay\Settings::flush();
+        \MonlamStudioWhmcs\QuickPay\Settings::flush();
         return (array) $res;
     }
 
@@ -140,7 +140,7 @@ final class Fixtures
     public static function setSetting(string $name, string $value): void
     {
         if ($name === 'enabled') { // Monlam Studio WHMCS: the on/off switch is the feature state, not an addon field
-            \MonlamWhmcsSuite\Core\Kv::set('state:quick_pay', $value === 'on' ? 'enabled' : 'disabled');
+            \MonlamStudioWhmcs\Core\Kv::set('state:quick_pay', $value === 'on' ? 'enabled' : 'disabled');
             return;
         }
         $exists = Capsule::table('tbladdonmodules')->where('module', 'monlam_studio_whmcs')->where('setting', $name)->exists();
@@ -149,6 +149,6 @@ final class Fixtures
         } else {
             Capsule::table('tbladdonmodules')->insert(['module' => 'monlam_studio_whmcs', 'setting' => $name, 'value' => $value]);
         }
-        \MonlamWhmcsSuite\QuickPay\Settings::flush();
+        \MonlamStudioWhmcs\QuickPay\Settings::flush();
     }
 }

@@ -6,8 +6,8 @@
 require dirname(__DIR__) . '/suite/boot.php';
 require __DIR__ . '/Ui.php';
 
-use MonlamWhmcsSuite\Core\Features;
-use MonlamWhmcsSuite\Core\Kv;
+use MonlamStudioWhmcs\Core\Features;
+use MonlamStudioWhmcs\Core\Kv;
 use WHMCS\Database\Capsule;
 
 $creds = json_decode((string) file_get_contents((string) getenv('MDBS_UI_CREDS')), true);

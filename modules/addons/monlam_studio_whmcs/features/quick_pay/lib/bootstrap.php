@@ -10,8 +10,8 @@ if (!defined('WHMCS')) {
 if (!defined('MDBS_QP_LIB')) {
     define('MDBS_QP_LIB', true);
 }
-if (!defined('MDBS_VERSION')) {
-    define('MDBS_VERSION', '0.6.1');
+if (!defined('MONLAM_STUDIO_VERSION')) {
+    define('MONLAM_STUDIO_VERSION', '0.6.2');
 }
 
 foreach ([

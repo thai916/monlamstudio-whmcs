@@ -5,12 +5,12 @@
  */
 require __DIR__ . '/boot.php';
 
-use MonlamWhmcsSuite\Core\Features;
-use MonlamWhmcsSuite\Core\Kv;
-use MonlamWhmcsSuite\Core\Legacy;
-use MonlamWhmcsSuite\Core\Lifecycle;
-use MonlamWhmcsSuite\QuickPay\Secrets;
-use MonlamWhmcsSuite\QuickPay\TokenService;
+use MonlamStudioWhmcs\Core\Features;
+use MonlamStudioWhmcs\Core\Kv;
+use MonlamStudioWhmcs\Core\Legacy;
+use MonlamStudioWhmcs\Core\Lifecycle;
+use MonlamStudioWhmcs\QuickPay\Secrets;
+use MonlamStudioWhmcs\QuickPay\TokenService;
 use WHMCS\Database\Capsule;
 
 if (\WHMCS\Config\Setting::getValue('AddonModulesHooks') !== 'monlam_studio_whmcs') {
@@ -45,7 +45,7 @@ Features::reset();
 Features::load('pause_reminders');
 Features::load('quick_pay');
 // -- records as the standalone addons would have left them (written through the same code paths) --
-$r = MonlamWhmcsSuite\PauseReminders\Container::reminders()->savePause($inv, 1, ['pause' => 1, 'hosting' => 1, 'hosting_form' => 1, 'services' => [$svc], 'reason' => 'synthetic']);
+$r = MonlamStudioWhmcs\PauseReminders\Container::reminders()->savePause($inv, 1, ['pause' => 1, 'hosting' => 1, 'hosting_form' => 1, 'services' => [$svc], 'reason' => 'synthetic']);
 ok($r['ok'], json_encode($r));
 $token = TokenService::tokenFor($inv2, Sc::$clientId);
 [$link] = Sc::liveLink($inv2);
@@ -76,7 +76,7 @@ t('a payment URL issued before the handover still resolves (same secret, same in
 });
 t('protection claim and saved original survived: release restores the exact original', function () use ($svc, $inv) {
     eq(1, (int) Fx::svc($svc)['overideautosuspend']);
-    $res = MonlamWhmcsSuite\PauseReminders\Container::hosting()->release($inv, $svc, 1, 'migration test');
+    $res = MonlamStudioWhmcs\PauseReminders\Container::hosting()->release($inv, $svc, 1, 'migration test');
     ok($res['ok'], json_encode($res));
     eq([0, '0000-00-00'], [(int) Fx::svc($svc)['overideautosuspend'], Fx::svc($svc)['overidesuspenduntil']]);
 });

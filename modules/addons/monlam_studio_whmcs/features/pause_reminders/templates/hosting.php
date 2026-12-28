@@ -8,7 +8,7 @@
 if (!defined('WHMCS')) {
     die('This file cannot be accessed directly');
 }
-use MonlamWhmcsSuite\PauseReminders\Support;
+use MonlamStudioWhmcs\PauseReminders\Support;
 ?>
 <h3><?= $h($t('host.title')) ?> <span class="label label-warning"><?= $h($t('experimental')) ?></span></h3>
 <?php if (!$hostingEnabled) : ?>

@@ -59,4 +59,6 @@ WHMCS ties an addon's activation, fields and access roles to its folder name, so
 
 **Keep the old folder.** Its `pay.php` and `webhook.php` serve links already emailed and the existing Razorpay webhook. You can point the webhook at the new URL when convenient (same secret).
 
-Rollback: deactivate the new entry, upload the previous ZIP (it restores the old entry files), activate the old entry and enter its settings again.
+Use 0.6.2 or later for this change: 0.5.0 to 0.6.1 can fail with a PHP fatal error on activation.
+
+Rollback, while the old entry is still active: extract the previous version over the old folder, using a package whose files have new dates (packages before 0.6.2 all share one date, so PHP's code cache may not notice them), and rename `modules/addons/monlam_studio_whmcs` to `monlam_studio_whmcs_off`. The settings are still there. If the old entry was already deactivated, deactivate the new one first, then activate the old one and enter its settings again.

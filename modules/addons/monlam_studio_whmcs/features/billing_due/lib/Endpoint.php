@@ -6,9 +6,9 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-namespace MonlamWhmcsSuite\BillingDue;
+namespace MonlamStudioWhmcs\BillingDue;
 
-use MonlamWhmcsSuite\Core\Features;
+use MonlamStudioWhmcs\Core\Features;
 
 if (!defined('WHMCS')) {
     die('This file cannot be accessed directly');

@@ -3,7 +3,7 @@
  * MD Quick Pay — guest pay page and webhook receiver logic (called from pay.php / webhook.php).
  */
 
-namespace MonlamWhmcsSuite\QuickPay;
+namespace MonlamStudioWhmcs\QuickPay;
 
 use WHMCS\Database\Capsule;
 
@@ -232,8 +232,8 @@ final class WebhookEndpoint
     private static function respond(int $status, string $result): void
     {
         try {
-            if (\MonlamWhmcsSuite\Core\Kv::tableExists()) {
-                \MonlamWhmcsSuite\Core\Kv::set('qp_webhook_last', date('Y-m-d H:i:s') . ' ' . $status . ' ' . $result);
+            if (\MonlamStudioWhmcs\Core\Kv::tableExists()) {
+                \MonlamStudioWhmcs\Core\Kv::set('qp_webhook_last', date('Y-m-d H:i:s') . ' ' . $status . ' ' . $result);
             }
         } catch (\Throwable $e) {
         }

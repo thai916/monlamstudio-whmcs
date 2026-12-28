@@ -15,8 +15,8 @@ core/                  shared infrastructure (small on purpose)
   Lifecycle.php        activate / deactivate / upgrade
   Hooks.php            combined handlers (email, invoice lifecycle, cron, invoice panel)
   AdminRouter.php      Overview / Pause Reminders / Quick Pay / Activity Logs / Settings
-features/pause_reminders/   unchanged v0.1 logic (namespace MonlamWhmcsSuite\PauseReminders)
-features/quick_pay/         unchanged v0.1.0 logic (namespace MonlamWhmcsSuite\QuickPay)
+features/pause_reminders/   unchanged v0.1 logic (namespace MonlamStudioWhmcs\PauseReminders)
+features/quick_pay/         unchanged v0.1.0 logic (namespace MonlamStudioWhmcs\QuickPay)
 docs/                  documentation (directory access denied by .htaccess)
 ```
 

@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-namespace MonlamWhmcsSuite\Core;
+namespace MonlamStudioWhmcs\Core;
 
 if (!defined('WHMCS')) {
     die('This file cannot be accessed directly');
@@ -337,7 +337,7 @@ final class Updater
             }
         }
         $bootstrap = (string) file_get_contents($new . '/' . self::MAIN . '/core/bootstrap.php');
-        $found = preg_match("/define\('MDBS_VERSION', '([0-9.]+)'\)/", $bootstrap, $m) ? $m[1] : 'unknown';
+        $found = preg_match("/define\('MONLAM_STUDIO_VERSION', '([0-9.]+)'\)/", $bootstrap, $m) ? $m[1] : 'unknown';
         if ($found !== $version) {
             throw new UpdateError('The release is tagged ' . $version . ' but its file contains version ' . $found . '. Nothing was changed.');
         }

@@ -6,7 +6,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-namespace MonlamWhmcsSuite\Core;
+namespace MonlamStudioWhmcs\Core;
 
 if (!defined('WHMCS')) {
     die('This file cannot be accessed directly');
@@ -35,7 +35,7 @@ final class Legacy
         if (defined('MDBS_TESTING') && defined('MDBS_LEGACY_DIR')) {
             return rtrim((string) constant('MDBS_LEGACY_DIR'), '/\\');
         }
-        return dirname(MDBS_DIR);
+        return dirname(MONLAM_STUDIO_DIR);
     }
 
     /** @return string[] */
@@ -73,6 +73,10 @@ final class Legacy
                 }
                 $code = (string) @file_get_contents($path);
                 if (strpos($code, self::MARKER) === false) {
+                    if ($module === 'monlam_whmcssuite') { // former folder of this addon: its settings are copied on activation, so it must not be deactivated first
+                        $reason = 'The old folder modules/addons/monlam_whmcssuite still holds its old files. Extract the whole package again, overwriting them, then retry. Do not deactivate the old entry yet: its settings would be lost.';
+                        break 2;
+                    }
                     $reason = 'The previous addon "' . $module . '" is still active. Deactivate it (Setup > Addon Modules) and retire its files (see docs/MIGRATION.md) before this feature can run.';
                     break 2;
                 }

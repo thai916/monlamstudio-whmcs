@@ -10,7 +10,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-namespace MonlamWhmcsSuite\PauseReminders;
+namespace MonlamStudioWhmcs\PauseReminders;
 
 if (!defined('WHMCS')) {
     die('This file cannot be accessed directly');

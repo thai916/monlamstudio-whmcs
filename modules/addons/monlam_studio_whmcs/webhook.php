@@ -18,7 +18,7 @@ while (ob_get_level() > $mdbsBufferLevel) {
 }
 unset($mdbsBufferLevel);
 
-if (!MonlamWhmcsSuite\Core\Features::active('quick_pay') || !MonlamWhmcsSuite\Core\Features::load('quick_pay')) {
+if (!MonlamStudioWhmcs\Core\Features::active('quick_pay') || !MonlamStudioWhmcs\Core\Features::load('quick_pay')) {
     http_response_code(503);
     header('Content-Type: text/plain; charset=utf-8');
     header('Cache-Control: no-store');
@@ -26,4 +26,4 @@ if (!MonlamWhmcsSuite\Core\Features::active('quick_pay') || !MonlamWhmcsSuite\Co
     exit;
 }
 
-MonlamWhmcsSuite\QuickPay\WebhookEndpoint::handle();
+MonlamStudioWhmcs\QuickPay\WebhookEndpoint::handle();

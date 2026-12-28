@@ -3,7 +3,7 @@
  * MD Quick Pay — security primitives (pure functions, no WHMCS dependency).
  */
 
-namespace MonlamWhmcsSuite\QuickPay;
+namespace MonlamStudioWhmcs\QuickPay;
 
 if (!defined('MDBS_QP_LIB')) {
     die('This file cannot be accessed directly');

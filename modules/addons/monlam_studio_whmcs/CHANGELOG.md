@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.6.2] - Development Preview
+
+Tested against a stand-in for WHMCS, together with the real 0.3.5 files; not yet run in a WHMCS install.
+
+### Fixed
+- Activating the new folder could end in a PHP fatal error ("Cannot declare class ..."), because the old and the new folder used the same class names. It happened when something still loaded a file of the old folder in the same request: old `hooks.php` code still in PHP's code cache, or the WhatsApp adapter installed by 0.3.5. The new folder now has its own PHP namespace (`MonlamStudioWhmcs`) and constants, so both can be loaded together.
+- Every package gave its files the same date, so PHP's code cache could keep running the previous version after a manual upload. The date now changes with the version.
+
 ## [0.6.1] - Development Preview
 
 Tested against a stand-in for WHMCS; not yet run in a WHMCS install.

@@ -10,8 +10,8 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-use MonlamWhmcsSuite\PauseReminders\StoreInterface;
-use MonlamWhmcsSuite\PauseReminders\Support;
+use MonlamStudioWhmcs\PauseReminders\StoreInterface;
+use MonlamStudioWhmcs\PauseReminders\Support;
 
 class ArrayStore implements StoreInterface
 {

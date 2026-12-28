@@ -9,7 +9,7 @@
 Only administrators with WHMCS's built-in *Full Administrator* role and the permission *Configure Addon Modules* can check, install or change the token.
 
 ## Publish a release
-1. Raise `MDBS_VERSION` in `core/bootstrap.php` and `features/quick_pay/lib/bootstrap.php`, add the CHANGELOG entry, merge to `main`, and run `php tools/build.php`.
+1. Raise `MONLAM_STUDIO_VERSION` in `core/bootstrap.php` and `features/quick_pay/lib/bootstrap.php`, add the CHANGELOG entry, merge to `main`, and run `php tools/build.php`.
 2. On GitHub: *Releases ▸ Draft a new release*. Tag `v` + version, for example `v0.6.1`, created on `main`. Write the notes; WHMCS shows them before updating.
 3. Attach **one** file: `monlam_studio_whmcs<version>.zip` from the build. GitHub's own "Source code" files are ignored.
 4. Leave **Set as a pre-release** unticked and *Set as the latest release* ticked, then *Publish release*. Drafts and pre-releases are never offered.

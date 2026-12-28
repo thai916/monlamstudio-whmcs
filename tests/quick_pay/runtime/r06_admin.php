@@ -6,14 +6,14 @@
  */
 require __DIR__ . '/boot.php';
 
-use MonlamWhmcsSuite\QuickPay\AdminUi;
-use MonlamWhmcsSuite\QuickPay\Cron;
-use MonlamWhmcsSuite\QuickPay\LinkService;
-use MonlamWhmcsSuite\QuickPay\PaymentProcessor;
-use MonlamWhmcsSuite\QuickPay\Secrets;
-use MonlamWhmcsSuite\QuickPay\Services;
-use MonlamWhmcsSuite\QuickPay\Settings;
-use MonlamWhmcsSuite\QuickPay\TokenService;
+use MonlamStudioWhmcs\QuickPay\AdminUi;
+use MonlamStudioWhmcs\QuickPay\Cron;
+use MonlamStudioWhmcs\QuickPay\LinkService;
+use MonlamStudioWhmcs\QuickPay\PaymentProcessor;
+use MonlamStudioWhmcs\QuickPay\Secrets;
+use MonlamStudioWhmcs\QuickPay\Services;
+use MonlamStudioWhmcs\QuickPay\Settings;
+use MonlamStudioWhmcs\QuickPay\TokenService;
 use WHMCS\Database\Capsule;
 
 if (\WHMCS\Config\Setting::getValue('AddonModulesHooks') !== 'monlam_studio_whmcs') {

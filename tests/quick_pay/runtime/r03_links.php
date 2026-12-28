@@ -2,10 +2,10 @@
 /** WHMCS RUNTIME (mocked Razorpay): payment-link lifecycle, cancellation, ambiguity, hooks, cron, concurrency. */
 require __DIR__ . '/boot.php';
 
-use MonlamWhmcsSuite\QuickPay\Cron;
-use MonlamWhmcsSuite\QuickPay\LinkService;
-use MonlamWhmcsSuite\QuickPay\Services;
-use MonlamWhmcsSuite\QuickPay\Settings;
+use MonlamStudioWhmcs\QuickPay\Cron;
+use MonlamStudioWhmcs\QuickPay\LinkService;
+use MonlamStudioWhmcs\QuickPay\Services;
+use MonlamStudioWhmcs\QuickPay\Settings;
 use WHMCS\Database\Capsule;
 
 if (\WHMCS\Config\Setting::getValue('AddonModulesHooks') !== 'monlam_studio_whmcs') {
@@ -397,9 +397,9 @@ t('gateway switched away from Razorpay on the invoice: link cancelled', function
 t('hooks never throw into WHMCS even when the module is broken', function () use ($addFee) {
     $i = Sc::invoice('500.00');
     Sc::liveLink($i);
-    $broken = new class implements MonlamWhmcsSuite\QuickPay\GatewayConfig {
+    $broken = new class implements MonlamStudioWhmcs\QuickPay\GatewayConfig {
         public function moduleName(): string { throw new RuntimeException('boom'); }
-        public function credentials(): ?MonlamWhmcsSuite\QuickPay\Credentials { throw new RuntimeException('boom'); }
+        public function credentials(): ?MonlamStudioWhmcs\QuickPay\Credentials { throw new RuntimeException('boom'); }
         public function unavailableReason(): string { return ''; }
     };
     Services::override('gatewayConfig', $broken);
@@ -477,13 +477,13 @@ t('an exception inside a cron task never escapes into WHMCS cron', function () u
     $i = Sc::invoice('30.00');
     Sc::liveLink($i);
     $due($i);
-    Services::override('transport', new class implements MonlamWhmcsSuite\QuickPay\Transport {
-        public function send(string $m, string $u, ?array $j, MonlamWhmcsSuite\QuickPay\Credentials $c): MonlamWhmcsSuite\QuickPay\TransportResult { throw new RuntimeException('network exploded'); }
+    Services::override('transport', new class implements MonlamStudioWhmcs\QuickPay\Transport {
+        public function send(string $m, string $u, ?array $j, MonlamStudioWhmcs\QuickPay\Credentials $c): MonlamStudioWhmcs\QuickPay\TransportResult { throw new RuntimeException('network exploded'); }
     });
     $s = Cron::run();
     Services::override('transport', Sc::$rzp);
     ok($s['errors'] >= 1);
-    MonlamWhmcsSuite\QuickPay\HookHandlers::afterCron(); // the hook wrapper must not throw either
+    MonlamStudioWhmcs\QuickPay\HookHandlers::afterCron(); // the hook wrapper must not throw either
 });
 
 // ---------------------------------------------------------------------------------------------

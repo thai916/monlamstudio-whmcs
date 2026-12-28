@@ -2,11 +2,11 @@
 /** WHMCS RUNTIME: addon lifecycle, schema, secrets, deactivation guard. Real WHMCS + MySQL. */
 require __DIR__ . '/boot.php';
 
-use MonlamWhmcsSuite\QuickPay\Schema;
-use MonlamWhmcsSuite\QuickPay\Secrets;
-use MonlamWhmcsSuite\QuickPay\Settings;
-use MonlamWhmcsSuite\QuickPay\TokenService;
-use MonlamWhmcsSuite\QuickPay\Urls;
+use MonlamStudioWhmcs\QuickPay\Schema;
+use MonlamStudioWhmcs\QuickPay\Secrets;
+use MonlamStudioWhmcs\QuickPay\Settings;
+use MonlamStudioWhmcs\QuickPay\TokenService;
+use MonlamStudioWhmcs\QuickPay\Urls;
 use WHMCS\Database\Capsule;
 
 $addon = new \WHMCS\Module\Addon();
@@ -89,15 +89,15 @@ t('the WHMCS encryption hash is never used as the signing key (token differs fro
     global $cc_encryption_hash;
     $secret = Secrets::get('token_secret');
     ok($secret !== $cc_encryption_hash);
-    $viaHash = MonlamWhmcsSuite\QuickPay\Security::deriveToken((string) $cc_encryption_hash, 1, 1, 'x');
-    ok($viaHash !== MonlamWhmcsSuite\QuickPay\Security::deriveToken($secret, 1, 1, 'x'));
+    $viaHash = MonlamStudioWhmcs\QuickPay\Security::deriveToken((string) $cc_encryption_hash, 1, 1, 'x');
+    ok($viaHash !== MonlamStudioWhmcs\QuickPay\Security::deriveToken($secret, 1, 1, 'x'));
 });
 t('settings default safely when never saved', function () {
     Capsule::table('tbladdonmodules')->where('module', 'monlam_studio_whmcs')->whereNotIn('setting', ['version', 'access'])->delete();
     Settings::flush();
     // suite: the on/off switch is the feature state (kept in mod_md_bsuite_kv, deliberately surviving deactivation); with no state row it defaults to disabled
     Capsule::table('mod_md_bsuite_kv')->where('k', 'state:quick_pay')->delete();
-    \MonlamWhmcsSuite\Core\Kv::flush();
+    \MonlamStudioWhmcs\Core\Kv::flush();
     eq(false, Settings::enabled(), 'new links off by default');
     eq(true, Settings::requireHttps(), 'HTTPS required by default');
     eq(false, Settings::allowTestKeys());
@@ -113,7 +113,7 @@ t('expiry setting is clamped to 1..60 days', function () {
 t('config exposes exactly the minimal admin settings', function () {
     $c = monlam_studio_whmcs_config();
     eq(['enable_hosting_protection', 'extra_templates', 'age_days', 'expiry_days', 'allow_test_keys', 'apply_test_payments', 'ip_source', 'allow_insecure_http'], array_keys($c['fields'])); // suite: feature on/off lives in the Settings page (Kv), not in an addon field
-    eq(MDBS_VERSION, $c['version']);
+    eq(MONLAM_STUDIO_VERSION, $c['version']);
     eq('Yak Brains', $c['author']);
 });
 
@@ -143,7 +143,7 @@ t('deactivation with nothing in flight succeeds and removes only WHMCS settings 
 t('while deactivated: pay/webhook/hooks treat the module as inactive', function () {
     eq(false, Settings::isInstalled());
     eq(false, Settings::enabled());
-    eq([], MonlamWhmcsSuite\QuickPay\HookHandlers::emailPreSend(['messagename' => 'Invoice Created', 'relid' => 1]) === ['md_payment_url' => ''] ? [] : ['unexpected']);
+    eq([], MonlamStudioWhmcs\QuickPay\HookHandlers::emailPreSend(['messagename' => 'Invoice Created', 'relid' => 1]) === ['md_payment_url' => ''] ? [] : ['unexpected']);
 });
 t('reactivation keeps the SAME secrets and the SAME permanent URL', function () use ($doActivate, $tokenBefore, $secretBefore, $webhookBefore, $inv) {
     $res = $doActivate();

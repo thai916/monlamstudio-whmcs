@@ -8,15 +8,15 @@ require dirname(__DIR__) . '/quick_pay/unit/harness.php';
 $repo = dirname(__DIR__, 2);
 require $repo . '/modules/addons/monlam_studio_whmcs/core/Updater.php';
 
-use MonlamWhmcsSuite\Core\UpdateError;
-use MonlamWhmcsSuite\Core\Updater;
+use MonlamStudioWhmcs\Core\UpdateError;
+use MonlamStudioWhmcs\Core\Updater;
 
 $tmp = sys_get_temp_dir() . '/monlam_updater_' . getmypid();
 register_shutdown_function(function () use ($tmp) { exec('chmod -R u+w ' . escapeshellarg($tmp) . ' 2>/dev/null; rm -rf ' . escapeshellarg($tmp)); });
 $tree = function (string $version, array $extra = []): array {
     $m = 'modules/addons/monlam_studio_whmcs/';
     $o = 'modules/addons/monlam_whmcssuite/';
-    $files = [$m . 'core/bootstrap.php' => "<?php\ndefine('MDBS_VERSION', '$version');\n", $m . 'core/.htaccess' => 'deny', $o . 'pay.php' => "<?php // forwarder\n", $o . 'index.php' => "<?php\n"];
+    $files = [$m . 'core/bootstrap.php' => "<?php\ndefine('MONLAM_STUDIO_VERSION', '$version');\n", $m . 'core/.htaccess' => 'deny', $o . 'pay.php' => "<?php // forwarder\n", $o . 'index.php' => "<?php\n"];
     foreach (['monlam_studio_whmcs', 'hooks', 'pay', 'webhook', 'billing'] as $f) {
         $files["$m$f.php"] = "<?php // $f $version\n";
     }

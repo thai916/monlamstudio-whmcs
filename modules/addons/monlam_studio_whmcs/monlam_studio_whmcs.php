@@ -14,15 +14,15 @@ if (!defined('WHMCS')) {
 
 require_once __DIR__ . '/core/bootstrap.php';
 
-use MonlamWhmcsSuite\Core\AdminRouter;
-use MonlamWhmcsSuite\Core\Lifecycle;
+use MonlamStudioWhmcs\Core\AdminRouter;
+use MonlamStudioWhmcs\Core\Lifecycle;
 
 function monlam_studio_whmcs_config()
 {
     return array(
         'name' => 'Monlam Studio WHMCS',
         'description' => 'Invoice, Payment & Billing Automation for WHMCS: Pause Reminders, Quick Pay (Razorpay guest payment links) and billing due dates for WordPress sites. <strong>Development Preview.</strong>',
-        'version' => MDBS_VERSION,
+        'version' => MONLAM_STUDIO_VERSION,
         'author' => 'Yak Brains',
         'language' => 'english',
         'fields' => array(

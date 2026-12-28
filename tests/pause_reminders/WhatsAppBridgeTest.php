@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-use MonlamWhmcsSuite\PauseReminders\WhatsAppBridge;
+use MonlamStudioWhmcs\PauseReminders\WhatsAppBridge;
 
 class WhatsAppBridgeTest extends TestCase
 {

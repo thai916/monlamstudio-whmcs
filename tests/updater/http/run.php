@@ -32,14 +32,14 @@ DB::table('tbladdonmodules')->insert(['module' => 'monlam_studio_whmcs', 'settin
 DB::table('tbladmins')->insert([['id' => 1, 'roleid' => 1], ['id' => 2, 'roleid' => 2]]);
 require "$addons/monlam_studio_whmcs/monlam_studio_whmcs.php";
 monlam_studio_whmcs_upgrade(['version' => '0.5.0']);
-$now = MDBS_VERSION;
+$now = MONLAM_STUDIO_VERSION;
 $next = preg_replace_callback('/\d+$/', function ($m) { return $m[0] + 1; }, $now);
 
 // the "next release": this tree with a higher version number, laid out like tools/build.php does
 $zip = new ZipArchive();
 $zip->open("$hub/package.zip", ZipArchive::CREATE);
 foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator("$root/modules/addons", FilesystemIterator::SKIP_DOTS)) as $f) {
-    $zip->addFromString('modules/addons/' . substr($f->getPathname(), strlen("$root/modules/addons/")), str_replace("'MDBS_VERSION', '$now'", "'MDBS_VERSION', '$next'", file_get_contents($f->getPathname())));
+    $zip->addFromString('modules/addons/' . substr($f->getPathname(), strlen("$root/modules/addons/")), str_replace("'MONLAM_STUDIO_VERSION', '$now'", "'MONLAM_STUDIO_VERSION', '$next'", file_get_contents($f->getPathname())));
 }
 $zip->close();
 $asset = ['id' => 7, 'name' => "monlam_studio_whmcs$next.zip", 'size' => filesize("$hub/package.zip"), 'digest' => 'sha256:' . hash_file('sha256', "$hub/package.zip")];
@@ -98,8 +98,8 @@ t('release notes are escaped; the badge shows on other tabs; the daily cron chec
     $has("Updates <span class=\"label label-warning\">$next</span>", $page([], 'admin=1', 'overview'));
     DB::table('mod_md_bsuite_kv')->where('k', 'update:check')->delete();
     putenv('MDBS_GITHUB_PORT=8794');
-    MonlamWhmcsSuite\Core\Features::reset();
-    MonlamWhmcsSuite\Core\Hooks::dailyCron();
+    MonlamStudioWhmcs\Core\Features::reset();
+    MonlamStudioWhmcs\Core\Hooks::dailyCron();
     $has("\"version\":\"$next\"", (string) $kv('update:check'));
 });
 if (in_array('--keep', $argv, true)) {

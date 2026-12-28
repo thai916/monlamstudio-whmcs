@@ -9,7 +9,7 @@
  */
 require __DIR__ . '/boot.php';
 
-use MonlamWhmcsSuite\QuickPay\Services;
+use MonlamStudioWhmcs\QuickPay\Services;
 use WHMCS\Database\Capsule;
 
 if (\WHMCS\Config\Setting::getValue('AddonModulesHooks') !== 'monlam_studio_whmcs') {
@@ -48,7 +48,7 @@ $official = function (array $data, ?callable $txExists = null, ?callable $invoic
 
 Fixtures::purgeTestClients();
 Sc::fresh();
-$sign = fn(string $body) => hash_hmac('sha256', $body, (string) MonlamWhmcsSuite\QuickPay\Secrets::get('webhook_secret'));
+$sign = fn(string $body) => hash_hmac('sha256', $body, (string) MonlamStudioWhmcs\QuickPay\Secrets::get('webhook_secret'));
 
 group('1. Quick Pay never creates the key the official webhook relies on');
 t('Razorpay notes of a Quick Pay link contain md_qp_invoice_id and NEVER whmcs_order_id', function () {

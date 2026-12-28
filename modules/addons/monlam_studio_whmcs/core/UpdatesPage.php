@@ -6,7 +6,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-namespace MonlamWhmcsSuite\Core;
+namespace MonlamStudioWhmcs\Core;
 
 if (!defined('WHMCS')) {
     die('This file cannot be accessed directly');
@@ -52,7 +52,7 @@ final class UpdatesPage
 
     private static function updater(): Updater
     {
-        return new Updater(dirname(MDBS_DIR), MDBS_VERSION, self::token());
+        return new Updater(dirname(MONLAM_STUDIO_DIR), MONLAM_STUDIO_VERSION, self::token());
     }
 
     // ---- token: encrypted with WHMCS's encrypt(), never shown again ------------------------------------------------
@@ -119,7 +119,7 @@ final class UpdatesPage
     public static function available(): string
     {
         $version = (string) (self::stored(self::KV_CHECK)['version'] ?? '');
-        return $version !== '' && version_compare($version, MDBS_VERSION, '>') ? $version : '';
+        return $version !== '' && version_compare($version, MONLAM_STUDIO_VERSION, '>') ? $version : '';
     }
 
     // ---- page ----------------------------------------------------------------------------------------------------
@@ -172,11 +172,11 @@ final class UpdatesPage
         try {
             $done = self::updater()->install($version);
         } catch (UpdateError $e) {
-            self::log('update from ' . MDBS_VERSION . ' to ' . $version . ' failed' . $admin . ': ' . $e->getMessage());
+            self::log('update from ' . MONLAM_STUDIO_VERSION . ' to ' . $version . ' failed' . $admin . ': ' . $e->getMessage());
             throw $e;
         }
-        self::log('updated from ' . MDBS_VERSION . ' to ' . $done['version'] . $admin . '; backup ' . $done['backup']);
-        self::store(self::KV_INSTALL, array('at' => date('Y-m-d H:i'), 'from' => MDBS_VERSION, 'to' => $done['version'], 'backup' => $done['backup']));
+        self::log('updated from ' . MONLAM_STUDIO_VERSION . ' to ' . $done['version'] . $admin . '; backup ' . $done['backup']);
+        self::store(self::KV_INSTALL, array('at' => date('Y-m-d H:i'), 'from' => MONLAM_STUDIO_VERSION, 'to' => $done['version'], 'backup' => $done['backup']));
         // This request still runs the old code. WHMCS calls the addon's upgrade function when the page is opened next, so open it right away.
         return self::alert('success', 'Version ' . $done['version'] . ' is installed. Finishing the update...')
             . '<p><a class="btn btn-primary" href="' . self::e($link) . '">Finish update</a></p>'
@@ -225,7 +225,7 @@ final class UpdatesPage
         if (!$allowed) {
             $out .= self::alert('info', 'Only administrators with the Full Administrator role can check for updates, install them or change the token.');
         }
-        $out .= '<table class="table" style="max-width:760px"><tbody><tr><td style="width:200px"><strong>Installed version</strong></td><td>' . self::e(MDBS_VERSION)
+        $out .= '<table class="table" style="max-width:760px"><tbody><tr><td style="width:200px"><strong>Installed version</strong></td><td>' . self::e(MONLAM_STUDIO_VERSION)
             . ($available === '' && ($check['version'] ?? '') !== '' ? ' <span class="label label-success">up to date</span>' : '') . '</td></tr>'
             . '<tr><td><strong>Last check</strong><br><span class="text-muted small">Runs daily with the WHMCS cron</span></td><td>' . self::e($check['at'] ?? 'never') . ' '
             . ($allowed ? self::form('check', '', 'Check now', 'default') : '') . '</td></tr>';

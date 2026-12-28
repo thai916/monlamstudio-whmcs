@@ -82,11 +82,11 @@ t('before the upgrade has run, the endpoint answers "disabled"', function () use
 });
 require "$web/modules/addons/monlam_studio_whmcs/monlam_studio_whmcs.php";
 t('upgrade creates the tables, keeps other feature states and leaves the new feature off; repeating it is harmless', function () use ($ask, $err) {
-    MonlamWhmcsSuite\Core\Kv::install();
-    MonlamWhmcsSuite\Core\Kv::set('state:quick_pay', 'enabled');
+    MonlamStudioWhmcs\Core\Kv::install();
+    MonlamStudioWhmcs\Core\Kv::set('state:quick_pay', 'enabled');
     monlam_studio_whmcs_upgrade(['version' => '0.3.5']);
     monlam_studio_whmcs_upgrade(['version' => '0.3.5']);
-    eq(['enabled', 'disabled', 'disabled'], array_map(['MonlamWhmcsSuite\Core\Features', 'state'], ['quick_pay', 'pause_reminders', 'billing_due']));
+    eq(['enabled', 'disabled', 'disabled'], array_map(['MonlamStudioWhmcs\Core\Features', 'state'], ['quick_pay', 'pause_reminders', 'billing_due']));
     eq($err('disabled', 403), $ask('example.org', 'x'));
 });
 
@@ -109,7 +109,7 @@ t('search, single-service view and other tabs render', function () use ($admin, 
     ok(strpos($r[1], 'suspended.org') !== false && strpos($r[1], 'twice.org') === false);
     foreach (['overview', 'settings', 'logs', 'pause_reminders'] as $f) {
         $r = $admin('module=monlam_studio_whmcs&feature=' . $f);
-        ok($r[0] === 200 && strpos($r[1], 'unexpected error') === false && strpos($r[1], 'v0.6.1') !== false, $f);
+        ok($r[0] === 200 && strpos($r[1], 'unexpected error') === false && strpos($r[1], 'v0.6.2') !== false, $f);
     }
 });
 t('changes need the token, addon access and the permission', function () use ($admin, $tab) {
@@ -180,9 +180,9 @@ t('pay_url is the Quick Pay link when there is one, else the invoice page', func
     eq(['md_payment_url' => $guest], (function () {
         DB::schema()->create('tblemailtemplates', function ($t) { $t->string('name'); $t->string('type'); });
         DB::table('tblemailtemplates')->insert(['name' => 'Invoice Created', 'type' => 'invoice']);
-        MonlamWhmcsSuite\Core\Features::reset();
-        MonlamWhmcsSuite\Core\Features::load('quick_pay');
-        return MonlamWhmcsSuite\QuickPay\HookHandlers::emailPreSend(['messagename' => 'Invoice Created', 'relid' => 102]);
+        MonlamStudioWhmcs\Core\Features::reset();
+        MonlamStudioWhmcs\Core\Features::load('quick_pay');
+        return MonlamStudioWhmcs\QuickPay\HookHandlers::emailPreSend(['messagename' => 'Invoice Created', 'relid' => 102]);
     })(), 'same link as in emails');
     $r = $http($m[1], null);
     ok($r[0] === 200 && strpos($r[1], '1,180.00') !== false, 'the link opens without a login: ' . $r[0] . ' ' . substr(strip_tags($r[1]), 0, 200));
@@ -254,8 +254,8 @@ t('failures are logged without key or signature, at most 30 per address and hour
 });
 t('daily cron removes old counters', function () {
     DB::table('mod_monlam_billing_hits')->insert(['bucket' => 'old', 'window_start' => time() - 90000, 'cnt' => 1]);
-    MonlamWhmcsSuite\Core\Features::reset();
-    MonlamWhmcsSuite\Core\Hooks::dailyCron();
+    MonlamStudioWhmcs\Core\Features::reset();
+    MonlamStudioWhmcs\Core\Hooks::dailyCron();
     ok(!DB::table('mod_monlam_billing_hits')->where('bucket', 'old')->exists() && DB::table('mod_monlam_billing_hits')->count() > 0);
 });
 group('Move from the old folder (monlam_whmcssuite)');
@@ -274,6 +274,7 @@ t('activation is refused while the old folder still holds the old code', functio
     $r = monlam_studio_whmcs_activate();
     file_put_contents("$old/hooks.php", $stub);
     eq('error', $r['status']);
+    ok(strpos($r['description'], 'Do not deactivate the old entry yet') !== false);
     eq([], $settings('monlam_studio_whmcs'));
 });
 t('activation copies fields and access roles, keeps secrets, site keys and feature states, and never overwrites', function () use ($settings, $kept, $web) {
@@ -291,9 +292,9 @@ t('activation copies fields and access roles, keeps secrets, site keys and featu
 });
 t('old addresses answer like the new ones, before and after the old entry is deactivated', function () use ($http, $reset, $key) {
     DB::table('mod_monlam_sitekeys')->where('serviceid', 1)->update(['mode' => 'always']);
-    $token = MonlamWhmcsSuite\QuickPay\TokenService::tokenFor(100, 10); // invoice 100 is paid
+    $token = MonlamStudioWhmcs\QuickPay\TokenService::tokenFor(100, 10); // invoice 100 is paid
     $body = '{"event":"some.other_event"}';
-    $signature = hash_hmac('sha256', $body, MonlamWhmcsSuite\QuickPay\Secrets::get('webhook_secret'));
+    $signature = hash_hmac('sha256', $body, MonlamStudioWhmcs\QuickPay\Secrets::get('webhook_secret'));
     foreach (['old entry active', 'old entry deactivated'] as $phase) {
         $reset();
         foreach (['/modules/addons/monlam_studio_whmcs', '/modules/addons/monlam_whmcssuite'] as $dir) {

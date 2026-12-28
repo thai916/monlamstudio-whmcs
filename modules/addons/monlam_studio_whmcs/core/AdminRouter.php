@@ -8,7 +8,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-namespace MonlamWhmcsSuite\Core;
+namespace MonlamStudioWhmcs\Core;
 
 use WHMCS\Database\Capsule;
 
@@ -72,7 +72,7 @@ final class AdminRouter
                 default:
                     $body = self::overview($base);
             }
-            return $nav . $body . '<p class="text-muted small" style="margin-top:20px">Monlam Studio WHMCS v' . self::e(MDBS_VERSION)
+            return $nav . $body . '<p class="text-muted small" style="margin-top:20px">Monlam Studio WHMCS v' . self::e(MONLAM_STUDIO_VERSION)
                 . ' &middot; Development Preview &middot; Yak Brains &middot; AGPL-3.0-only</p>';
         } catch (\Throwable $e) {
             if (function_exists('logActivity')) {
@@ -127,8 +127,8 @@ final class AdminRouter
             }
         }
         $token = function_exists('generate_token') ? (string) generate_token('plain') : '';
-        $ageDays = isset($vars['age_days']) ? (int) $vars['age_days'] : \MonlamWhmcsSuite\PauseReminders\Support::DEFAULT_AGE_DAYS;
-        $P = '\\MonlamWhmcsSuite\\PauseReminders\\';
+        $ageDays = isset($vars['age_days']) ? (int) $vars['age_days'] : \MonlamStudioWhmcs\PauseReminders\Support::DEFAULT_AGE_DAYS;
+        $P = '\\MonlamStudioWhmcs\\PauseReminders\\';
         $cont = $P . 'Container';
         $ctl = $P . 'AdminController';
         $controller = new $ctl($cont::reminders(), $cont::hosting(), $cont::store(), $cont::gateway(), $base . '&feature=pause_reminders', Access::adminId(), $token, $ageDays);
@@ -146,7 +146,7 @@ final class AdminRouter
             $out .= self::alert('warning', 'Quick Pay is "' . Features::state('quick_pay') . '": no new payment links are issued. Reconciliation of existing links and payments continues.');
         }
         $vars['modulelink'] = $base . '&feature=quick_pay';
-        $ui = '\\MonlamWhmcsSuite\\QuickPay\\AdminUi';
+        $ui = '\\MonlamStudioWhmcs\\QuickPay\\AdminUi';
         return $out . $ui::render($vars);
     }
 
@@ -160,7 +160,7 @@ final class AdminRouter
         if (Features::state('billing_due') !== 'enabled') {
             $out .= self::alert('warning', 'This feature is "' . Features::state('billing_due') . '": WordPress sites get the answer "disabled". Enable it on the Settings tab.');
         }
-        return $out . \MonlamWhmcsSuite\BillingDue\AdminUi::render($base);
+        return $out . \MonlamStudioWhmcs\BillingDue\AdminUi::render($base);
     }
 
     private static function logs(): string
@@ -215,7 +215,7 @@ final class AdminRouter
             }
         }
         if (Features::state('quick_pay') === 'enabled' && Features::load('quick_pay') && Legacy::conflict('quick_pay') === null) {
-            $cfg = '\\MonlamWhmcsSuite\\QuickPay\\Services';
+            $cfg = '\\MonlamStudioWhmcs\\QuickPay\\Services';
             if ($cfg::gatewayConfig()->credentials() === null) {
                 $warn[] = 'Quick Pay is enabled but the official Razorpay gateway is unavailable: no payment URLs will be issued.';
             }

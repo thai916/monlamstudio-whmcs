@@ -6,11 +6,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-namespace MonlamWhmcsSuite\BillingDue;
+namespace MonlamStudioWhmcs\BillingDue;
 
-use MonlamWhmcsSuite\Core\Access;
-use MonlamWhmcsSuite\Core\Features;
-use MonlamWhmcsSuite\Core\Kv;
+use MonlamStudioWhmcs\Core\Access;
+use MonlamStudioWhmcs\Core\Features;
+use MonlamStudioWhmcs\Core\Kv;
 use WHMCS\Database\Capsule;
 
 if (!defined('WHMCS')) {
@@ -221,7 +221,7 @@ final class Urls
     public static function payInvoice(int $invoiceId): ?string
     {
         $guest = Features::run('quick_pay', function () use ($invoiceId) {
-            return \MonlamWhmcsSuite\QuickPay\HookHandlers::paymentUrl($invoiceId);
+            return \MonlamStudioWhmcs\QuickPay\HookHandlers::paymentUrl($invoiceId);
         });
         if (is_string($guest) && stripos($guest, 'https://') === 0) {
             return $guest;

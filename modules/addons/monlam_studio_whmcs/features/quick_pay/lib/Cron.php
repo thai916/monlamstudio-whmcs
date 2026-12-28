@@ -6,7 +6,7 @@
  * Runs regardless of the "enabled" switch so previously issued links keep being reconciled.
  */
 
-namespace MonlamWhmcsSuite\QuickPay;
+namespace MonlamStudioWhmcs\QuickPay;
 
 use WHMCS\Database\Capsule;
 

@@ -40,6 +40,6 @@ $tabs = array(
     <?= $body /* already-escaped HTML produced by our own templates */ ?>
 
     <p class="md-pr-footer text-muted">
-        MD Pause Reminders v<?= $h(\MonlamWhmcsSuite\PauseReminders\Support::VERSION) ?> &middot; Yak Brains &middot; AGPL-3.0-only
+        MD Pause Reminders v<?= $h(\MonlamStudioWhmcs\PauseReminders\Support::VERSION) ?> &middot; Yak Brains &middot; AGPL-3.0-only
     </p>
 </div>

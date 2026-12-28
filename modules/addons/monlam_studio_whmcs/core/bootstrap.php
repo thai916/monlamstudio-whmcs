@@ -11,11 +11,11 @@ if (!defined('WHMCS')) {
     die('This file cannot be accessed directly');
 }
 
-if (!defined('MDBS_VERSION')) {
-    define('MDBS_VERSION', '0.6.1');
+if (!defined('MONLAM_STUDIO_VERSION')) {
+    define('MONLAM_STUDIO_VERSION', '0.6.2');
 }
-if (!defined('MDBS_DIR')) {
-    define('MDBS_DIR', dirname(__DIR__));
+if (!defined('MONLAM_STUDIO_DIR')) {
+    define('MONLAM_STUDIO_DIR', dirname(__DIR__));
 }
 
 foreach (['Kv', 'Legacy', 'Obligations', 'Features', 'Access', 'Lifecycle', 'Hooks', 'AdminRouter'] as $mdbsCoreFile) {

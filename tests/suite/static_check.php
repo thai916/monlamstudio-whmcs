@@ -27,6 +27,9 @@ foreach ($it as $f) {
             }
         }
     }
+    if (preg_match('/MonlamWhmcsSuite\\\\|\bMDBS_(DIR|VERSION)\b/', $code)) {
+        $problems[] = "$rel uses a class or constant name of the old folder (both can be loaded in one request)";
+    }
     foreach ($banned as $fn) {
         if (preg_match('/(?<![>:\w])' . $fn . '\s*\(/', $code)) {
             $problems[] = "$rel uses $fn()";

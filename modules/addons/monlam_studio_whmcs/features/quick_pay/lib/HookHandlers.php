@@ -4,7 +4,7 @@
  * must never stop an email from being sent or an invoice from being processed.
  */
 
-namespace MonlamWhmcsSuite\QuickPay;
+namespace MonlamStudioWhmcs\QuickPay;
 
 use WHMCS\Database\Capsule;
 
@@ -128,7 +128,7 @@ final class HookHandlers
             if ($id <= 0 || !Settings::isInstalled()) {
                 return '';
             }
-            $manage = \MonlamWhmcsSuite\Core\Access::adminUrl('addonmodules.php?module=monlam_studio_whmcs&feature=quick_pay&invoice=' . $id);
+            $manage = \MonlamStudioWhmcs\Core\Access::adminUrl('addonmodules.php?module=monlam_studio_whmcs&feature=quick_pay&invoice=' . $id);
             $facts = InvoiceService::facts($id);
             $code = InvoiceService::eligibility($facts);
             $html = '<div class="mdqp-box" style="flex:1 1 480px;margin:0;padding:8px 12px;border:1px solid #ddd;border-left:4px solid #5bc0de;background:#fafafa">'

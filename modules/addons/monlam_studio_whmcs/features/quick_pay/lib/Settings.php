@@ -3,7 +3,7 @@
  * MD Quick Pay — settings, encrypted secrets, URLs and database schema.
  */
 
-namespace MonlamWhmcsSuite\QuickPay;
+namespace MonlamStudioWhmcs\QuickPay;
 
 use WHMCS\Database\Capsule;
 
@@ -50,7 +50,7 @@ final class Settings
     /** New guest payment links may be issued (feature state 'enabled', no legacy conflict). Reconciliation never depends on this. */
     public static function enabled(): bool
     {
-        return self::isInstalled() && \MonlamWhmcsSuite\Core\Features::newOperationsAllowed('quick_pay');
+        return self::isInstalled() && \MonlamStudioWhmcs\Core\Features::newOperationsAllowed('quick_pay');
     }
 
     /**

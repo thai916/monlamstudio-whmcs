@@ -5,8 +5,8 @@
  */
 require __DIR__ . '/boot.php';
 
-use MonlamWhmcsSuite\QuickPay\LinkService;
-use MonlamWhmcsSuite\QuickPay\Services;
+use MonlamStudioWhmcs\QuickPay\LinkService;
+use MonlamStudioWhmcs\QuickPay\Services;
 
 [, $invoiceId, $clientId, $stateFile, $barrier] = $argv;
 

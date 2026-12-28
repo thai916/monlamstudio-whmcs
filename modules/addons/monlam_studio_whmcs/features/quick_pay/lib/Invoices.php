@@ -3,7 +3,7 @@
  * MD Quick Pay — invoice facts via the WHMCS GetInvoice API, plus guest tokens.
  */
 
-namespace MonlamWhmcsSuite\QuickPay;
+namespace MonlamStudioWhmcs\QuickPay;
 
 use WHMCS\Database\Capsule;
 

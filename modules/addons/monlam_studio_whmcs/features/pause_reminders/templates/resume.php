@@ -8,7 +8,7 @@
 if (!defined('WHMCS')) {
     die('This file cannot be accessed directly');
 }
-use MonlamWhmcsSuite\PauseReminders\Support;
+use MonlamStudioWhmcs\PauseReminders\Support;
 
 if (!isset($claims)) : ?>
     <div class="alert alert-warning"><?= $h($t($invoice === null ? 'err.invoice_not_found' : 'err.not_paused')) ?></div>
