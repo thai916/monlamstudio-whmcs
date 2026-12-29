@@ -25,7 +25,7 @@ $_ADDONLANG = array(
 
     // Invoice page panel (AdminInvoicesControlsOutput)
     'panel.title' => 'MD Pause Reminders',
-    'panel.reminders' => 'Payment reminders',
+    'panel.reminders' => 'Reminders & suspension',
     'panel.paused' => 'Paused',
     'panel.resumed' => 'Resumed',
     'panel.completed' => 'Closed',
@@ -33,11 +33,11 @@ $_ADDONLANG = array(
     'panel.hosting_protected' => 'Hosting services protected: {count}',
     'panel.manage' => 'Manage',
     'panel.configure' => 'Configure',
-    'panel.resume' => 'Resume Payment Reminders',
-    'panel.pause' => 'Pause Payment Reminders',
+    'panel.resume' => 'Resume Reminders and Suspension',
+    'panel.pause' => 'Pause Reminders and Suspension',
     'panel.options' => 'More options',
-    'panel.confirm_pause' => 'Pause payment reminders for this invoice?',
-    'panel.confirm_resume' => 'Resume payment reminders for this invoice? The due date stays the same if it is still in the future, otherwise it moves to 7 days from today. No email is sent now.',
+    'panel.confirm_pause' => 'Pause payment reminders and automatic suspension for this invoice?',
+    'panel.confirm_resume' => 'Resume payment reminders and suspension for this invoice? The due date stays the same if it is still in the future, otherwise it moves to 7 days from today. The service is not suspended automatically before that date has passed. No email is sent now.',
 
     // Dashboard
     'dash.whatsapp_ok' => 'WhatsApp addon detected: pause-aware notifications "MonlamInvoice6DaysLate" and "MonlamInvoice15DaysLate" are installed. Use them in the WhatsApp addon instead of "Invoice6DaysLate" and "Invoice15DaysLate".',
@@ -118,7 +118,7 @@ $_ADDONLANG = array(
     'inv.resumed_at' => 'Resumed on',
     'inv.original_due' => 'Original due date',
     'inv.reason' => 'Reason / internal notes',
-    'inv.pause_checkbox' => 'Pause payment reminders',
+    'inv.pause_checkbox' => 'Pause payment reminders and automatic suspension',
     'inv.use_resume' => 'use Resume Payment Reminders to end the pause',
     'inv.needs_review' => 'Needs review:',
     'inv.age_notice' => 'These reminders have been paused for more than {days} days. This is informational only; nothing is changed automatically.',
@@ -127,10 +127,10 @@ $_ADDONLANG = array(
     'inv.email_sent' => 'The immediate payment reminder was sent.',
     'inv.manual_notice_title' => 'Manual reminders are blocked too.',
     'inv.manual_notice' => 'While reminders are paused, an administrator-initiated Invoice Payment Reminder or overdue notice for this invoice is also blocked, because WHMCS does not let an addon tell them apart. Resume reminders first to send one manually.',
-    'inv.other_automation_notice' => 'Pausing reminder emails does NOT pause late fees, automatic payment capture, automatic invoice cancellation, domain expiry or any other WHMCS automation.',
+    'inv.other_automation_notice' => 'Pausing does NOT stop late fees, automatic payment capture, automatic invoice cancellation, domain expiry or any other WHMCS automation.',
     'inv.resumed_info' => 'Reminders were resumed. The invoice is due on {date}; WHMCS now follows its normal reminder schedule from the new due date.',
     'inv.hosting_title' => 'Do not suspend hosting',
-    'inv.hosting_disabled' => 'Hosting protection is disabled. It is an experimental feature; an administrator can enable it in Setup > Addon Modules > MD Pause Reminders > Configure.',
+    'inv.hosting_disabled' => 'Hosting protection is disabled, and is not needed to keep hosting online: while reminders are paused, WHMCS automation does not suspend or terminate the hosting services on this invoice (services with a server module). Suspending by hand still works.',
     'inv.hosting_none' => 'This invoice has no hosting service that can be reliably identified (only invoice items of type Hosting that belong to the invoice client qualify), so this option is not available.',
     'inv.hosting_checkbox' => 'Do not suspend the selected hosting services while this invoice is on hold (uses the native Override Auto-Suspend setting)',
     'inv.hosting_scope_warning' => 'The override applies to the whole hosting service, not only to this invoice. An unrelated unpaid invoice for the same service may also no longer trigger automatic suspension. It does not stop manual suspension, and it does not unsuspend a service that is already suspended.',
@@ -303,6 +303,8 @@ $_ADDONLANG = array(
     'log.review_cleared' => 'Review flag cleared',
     'log.invoice_reopened' => 'Invoice reopened',
     'log.reminder_suppressed' => 'Payment reminder suppressed',
+    'log.suspension_blocked' => 'Automatic suspension blocked',
+    'log.termination_blocked' => 'Automatic termination blocked',
 
     // Activation / deactivation
     'life.activated' => 'MD Pause Reminders activated. Assign administrator role access under Setup > Addon Modules, then open Addons > MD Pause Reminders.',

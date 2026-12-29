@@ -107,6 +107,16 @@ final class Hooks
         });
     }
 
+    /** Keep hosting online while the invoice's reminders are paused. */
+    public static function suspensionGuard($vars, string $action): array
+    {
+        $r = Features::run('pause_reminders', function () use ($vars, $action) {
+            $c = self::pr('HookHandlers');
+            return $c::suspensionGuard((array) $vars, $action);
+        }, array());
+        return is_array($r) ? $r : array();
+    }
+
     public static function dailyCron(): void
     {
         try {

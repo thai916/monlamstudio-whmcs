@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.9.0] - Development Preview
+
+Tested against a stand-in for WHMCS; not yet run in a WHMCS install.
+
+### Added
+- While an invoice's reminders are paused, WHMCS automation no longer suspends or terminates the hosting services on it. After a resume this lasts until the new due date has passed. An administrator can still suspend by hand. Works through the server module hooks, so a product with no server module is not covered.
+
+### Changed
+- The feature is now shown as **Pause Reminders & Suspension**.
+
 ## [0.8.1] - Development Preview
 
 Tested against a stand-in for WHMCS; not yet run in a WHMCS install.

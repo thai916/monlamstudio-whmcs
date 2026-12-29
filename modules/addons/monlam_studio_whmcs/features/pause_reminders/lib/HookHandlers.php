@@ -64,6 +64,30 @@ final class HookHandlers
         }
     }
 
+    /**
+     * PreModuleSuspend / PreModuleTerminate. Stops the automation only: an administrator who is signed in can still
+     * suspend or terminate the service by hand.
+     */
+    public static function suspensionGuard(array $vars, string $action): array
+    {
+        try {
+            if (WhmcsGateway::currentAdminId() > 0 || !Schema::tablesExist()) {
+                return array();
+            }
+            $params = isset($vars['params']) && is_array($vars['params']) ? $vars['params'] : $vars;
+            $serviceId = isset($params['serviceid']) ? (int) $params['serviceid'] : 0;
+            $invoiceId = Container::reminders()->suspensionHold($serviceId);
+            if ($invoiceId === null) {
+                return array();
+            }
+            Container::audit()->eventOncePerDay($invoiceId, $action === 'termination' ? 'termination_blocked' : 'suspension_blocked', 'Service #' . $serviceId);
+            return array('abortcmd' => true);
+        } catch (\Throwable $e) {
+            self::fail('automatic ' . $action . ' check', $e);
+            return array();
+        }
+    }
+
     public static function dailyCron(): void
     {
         try {
