@@ -18,7 +18,7 @@ if (!defined('WHMCS')) {
 
 final class AdminRouter
 {
-    const VIEWS = array('overview' => 'Overview', 'pause_reminders' => 'Pause Reminders', 'quick_pay' => 'Quick Pay', 'billing_due' => 'WordPress Due Dates', 'logs' => 'Activity Logs', 'settings' => 'Settings', 'updates' => 'Updates');
+    const VIEWS = array('overview' => 'Overview', 'pause_reminders' => 'Pause Reminders & Suspension', 'quick_pay' => 'Quick Pay', 'billing_due' => 'WordPress Due Dates', 'logs' => 'Activity Logs', 'settings' => 'Settings', 'updates' => 'Updates');
 
     private static function e($v): string
     {

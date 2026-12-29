@@ -120,6 +120,35 @@ final class ReminderManager
         return $rows;
     }
 
+    /**
+     * The invoice that holds back automatic suspension/termination of a service, or null. An unpaid invoice with this
+     * service as a Hosting item holds it while its reminders are paused and, after a resume, until the new due date
+     * has passed.
+     */
+    public function suspensionHold(int $serviceId): ?int
+    {
+        if ($serviceId <= 0) {
+            return null;
+        }
+        $today = Support::today();
+        foreach ($this->store->listRecords(array('paused', 'resumed')) as $record) {
+            if ($record['status'] === 'resumed' && substr((string) $record['resumed_due_date'], 0, 10) < $today) {
+                continue;
+            }
+            $invoiceId = (int) $record['invoice_id'];
+            $invoice = $this->gateway->getInvoice($invoiceId);
+            if ($invoice === null || !Support::canPause($invoice['status'], $invoice['balance'])) {
+                continue;
+            }
+            foreach ($invoice['items'] as $item) {
+                if ($item['type'] === 'Hosting' && (int) $item['relid'] === $serviceId) {
+                    return $invoiceId;
+                }
+            }
+        }
+        return null;
+    }
+
     /** Active/pending service ids claimed by an invoice. */
     public function protectedServiceIds(int $invoiceId): array
     {

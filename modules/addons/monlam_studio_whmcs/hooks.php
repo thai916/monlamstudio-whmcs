@@ -51,6 +51,12 @@ add_hook('AddInvoicePayment', 1, function ($vars) {
 add_hook('AfterCronJob', 1, function ($vars) {
     Hooks::afterCron();
 });
+add_hook('PreModuleSuspend', 1, function ($vars) {
+    return Hooks::suspensionGuard($vars, 'suspension');
+});
+add_hook('PreModuleTerminate', 1, function ($vars) {
+    return Hooks::suspensionGuard($vars, 'termination');
+});
 add_hook('DailyCronJob', 1, function ($vars) {
     Hooks::dailyCron();
 });

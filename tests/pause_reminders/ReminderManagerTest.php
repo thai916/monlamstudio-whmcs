@@ -36,6 +36,29 @@ class ReminderManagerTest extends TestCase
 
     /* ---------------------------- pause ---------------------------- */
 
+    public function testPausedInvoiceHoldsSuspensionUntilPaid()
+    {
+        $this->f->hostedInvoice(1, 10);
+        $this->assertNull($this->f->rm->suspensionHold(10));
+        $this->f->pause(1);
+        $this->assertSame(1, $this->f->rm->suspensionHold(10));
+        $this->assertNull($this->f->rm->suspensionHold(11));
+        $this->f->gw->invoices[1]['status'] = 'Paid';
+        $this->assertNull($this->f->rm->suspensionHold(10));
+    }
+
+    public function testSuspensionStaysHeldUntilTheResumedDueDatePasses()
+    {
+        $this->f->hostedInvoice(1, 10);
+        $this->f->pause(1);
+        $r = $this->f->rm->resume(1, 1, $this->resumeInput(1, array('send_email' => false)));
+        $this->assertTrue($r['ok'], $r['message']);
+        Support::setNow('2026-12-11 23:00:00');
+        $this->assertSame(1, $this->f->rm->suspensionHold(10));
+        Support::setNow('2026-12-12 00:10:00');
+        $this->assertNull($this->f->rm->suspensionHold(10));
+    }
+
     public function testPausingAPartiallyPaidInvoiceLeavesBillingDataUntouched()
     {
         $this->f->invoice(1);

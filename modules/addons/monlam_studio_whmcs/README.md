@@ -1,6 +1,6 @@
 # Monlam Studio WHMCS
 
-**Invoice, Payment & Billing Automation for WHMCS** — version **0.8.1 — Development Preview**
+**Invoice, Payment & Billing Automation for WHMCS** — version **0.9.0 — Development Preview**
 Developed by **Yak Brains** for **Monlam Designs** · Licence **AGPL-3.0-only** · module id `monlam_studio_whmcs` (installs to `modules/addons/monlam_studio_whmcs/`)
 
 One lightweight WHMCS addon with three independently managed features:

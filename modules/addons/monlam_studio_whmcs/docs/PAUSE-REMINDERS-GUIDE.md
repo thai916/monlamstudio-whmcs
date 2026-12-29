@@ -4,6 +4,10 @@
 
 > Development Preview. Hosting protection is verified against WHMCS 8.13.1 (native suspension/termination automation, test server module) but NOT on WHMCS 9.1.2 or a real hosting server; see KNOWN-LIMITATIONS.md.
 
+## Suspension while paused
+
+While an invoice's reminders are paused, WHMCS automation does not suspend or terminate the hosting services on that invoice. After a resume this lasts until the new due date has passed. Nothing needs to be ticked and no service setting is changed. An administrator can still suspend or terminate by hand. It works through the WHMCS server module hooks (`PreModuleSuspend`, `PreModuleTerminate`), so a product with no server module is not covered, and it has not yet been run in a WHMCS install. The optional **hosting protection** described below is separate and stays experimental.
+
 ## Typical project workflow
 
 1. Create the invoice and record the advance payment as usual in WHMCS. The invoice stays *Unpaid* with the remaining balance.
