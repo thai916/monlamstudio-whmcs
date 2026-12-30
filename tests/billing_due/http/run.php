@@ -26,7 +26,7 @@ $s->dropAllTables();
 $pdo = DB::connection()->getPdo();
 foreach ([
     'tblconfiguration (setting varchar(64), value text)', 'tbladdonmodules (id int auto_increment primary key, module varchar(64), setting varchar(64), value text)',
-    'tblactivitylog (id int auto_increment primary key, date datetime, description text)', 'tbladmins (id int, roleid int)', 'tblproducts (id int, name varchar(64))',
+    'tblactivitylog (id int auto_increment primary key, date datetime, description text)', 'tblticketdepartments (id int primary key, name varchar(64), `order` int)', 'tbladmins (id int, roleid int)', 'tblproducts (id int, name varchar(64))',
     "tblhosting (id int primary key, userid int, packageid int, domain varchar(255), domainstatus varchar(20), nextduedate date, billingcycle varchar(20))",
     'tblclients (id int, currency int)', 'tblcurrencies (id int, code char(3))', 'tblinvoices (id int primary key, userid int, status varchar(20), duedate date, paymentmethod varchar(20) default "razorpay")', 'tblpaymentgateways (gateway varchar(20), setting varchar(20), value text)', 'tblinvoiceitems (id int auto_increment primary key, invoiceid int, userid int, type varchar(20), relid int)',
 ] as $ddl) {
@@ -53,7 +53,7 @@ $inv(102, 10, 'Unpaid', $in(5), 1);
 $inv(103, 10, 'Unpaid', $in(1), 1, 'Addon');
 
 $port = 8791;
-$server = proc_open([PHP_BINARY, '-S', "127.0.0.1:$port", '-t', $web], [['file', '/dev/null', 'r'], ['file', "$web/server.log", 'a'], ['file', "$web/server.log", 'a']], $pipes, $web, array_merge(getenv(), ['PHP_CLI_SERVER_WORKERS' => '4']));
+$server = proc_open([PHP_BINARY, '-d', 'post_max_size=32M', '-S', "127.0.0.1:$port", '-t', $web], [['file', '/dev/null', 'r'], ['file', "$web/server.log", 'a'], ['file', "$web/server.log", 'a']], $pipes, $web, array_merge(getenv(), ['PHP_CLI_SERVER_WORKERS' => '4']));
 register_shutdown_function(function () use ($server) { proc_terminate($server); });
 for ($i = 0; $i < 50 && !@fsockopen('127.0.0.1', $port); $i++) {
     usleep(100000);
@@ -488,5 +488,94 @@ t('the old folder registers no hooks; its entry can be deactivated but not activ
 $log = (string) file_get_contents("$web/server.log");
 t('no PHP warnings on the server', function () use ($log) {
     ok(!preg_match('/PHP (Warning|Notice|Deprecated|Fatal)[^\n]*monlam_studio_whmcs[^\n]*/', $log, $m), $m[0] ?? '');
+});
+group('Support tickets');
+$pdo->exec("INSERT INTO tblticketdepartments VALUES (1, 'Billing', 1), (2, 'Support', 2)");
+$ticketBody = function (string $domain, string $k, array $change = []) {
+    $r = $change + ['v' => 1, 'domain' => $domain, 'ts' => time(), 'request_id' => bin2hex(random_bytes(16)), 'name' => 'Visitor <b>', 'email' => 'v@example.com', 'website' => '', 'message' => "Help <script>\nplease"];
+    $signed = $r;
+    foreach ($signed['files'] ?? [] as $n => $file) {
+        $signed['files'][$n]['data'] = base64_decode($file['data']);
+    }
+    $r['sig'] = MonlamStudioWhmcs\BillingDue\Tickets::sign($signed, $k);
+    return json_encode($r);
+};
+$opened = [];
+$send = function (string $body, ?array $answer = null) use (&$opened) {
+    MonlamStudioWhmcs\Core\Features::reset();
+    return MonlamStudioWhmcs\BillingDue\Tickets::respond('POST', $body, time(), function ($values) use (&$opened, $answer) {
+        $opened[] = $values;
+        return $answer ?? ['result' => 'success', 'tid' => 'ABC-' . count($opened)];
+    });
+};
+$mkey = function () use ($key, $admin, $tab) { $admin($tab); return $key(1); };
+t('off by default; settings need the token; the department defaults to Support', function () use ($admin, $tab, $send, $ticketBody, $err, $reset, $mkey) {
+    $reset();
+    $k = $mkey();
+    eq($err('disabled', 403), $send($ticketBody('example.org', $k)));
+    eq(2, MonlamStudioWhmcs\BillingDue\Tickets::department());
+    $post = ['monlam_billing_action' => 'set_tickets', 'tickets' => '1', 'confirm' => '1', 'files' => '1', 'department' => '2'];
+    ok(strpos($admin($tab, $post)[1], 'Security token invalid') !== false);
+    ok(strpos($admin($tab, $post + ['token' => 'stub-token'])[1], 'Support ticket settings saved') !== false);
+});
+t('opens one ticket, unverified and without a client; a retry returns the same number', function () use ($send, $ticketBody, $err, $key, $reset, &$opened) {
+    $reset();
+    $body = $ticketBody('example.org', $key(1));
+    eq([200, ['ok' => true, 'ticket' => 'ABC-1', 'duplicate' => false]], $send($body));
+    eq([200, ['ok' => true, 'ticket' => 'ABC-1', 'duplicate' => true]], $send($body));
+    eq(1, count($opened));
+    $v = $opened[0];
+    eq([2, 'Visitor ‹b›', 'v@example.com', false, false], [$v['deptid'], $v['name'], $v['email'], $v['markdown'], $v['noemail']]);
+    ok(!isset($v['clientid']) && strpos($v['message'], '<') === false && strpos($v['message'], 'support form of example.org') !== false);
+    eq($err('bad_signature', 401), $send($ticketBody('example.org', 'wrong')));
+    eq($err('bad_signature', 401), $send(str_replace('please', 'changed', $ticketBody('example.org', $key(1)))));
+    eq($err('not_found', 404), $send($ticketBody('nobody.org', $key(1))));
+});
+t('a failed OpenTicket can be retried; limits per email address', function () use ($send, $ticketBody, $err, $key, $reset) {
+    $reset();
+    $body = $ticketBody('example.org', $key(1));
+    eq($err('ticket_failed', 503), $send($body, ['result' => 'error', 'message' => 'x']));
+    eq(200, $send($body)[0]);
+    eq(200, $send($ticketBody('example.org', $key(1)))[0]);
+    eq($err('rate_limited', 429), $send($ticketBody('example.org', $key(1))));
+    eq(200, $send($body)[0]);
+    eq(200, $send($ticketBody('example.org', $key(1), ['email' => 'other@example.com']))[0]);
+});
+t('files: good ones are attached, bad ones are named, the ticket still opens, a retry repeats the answer', function () use ($send, $ticketBody, $err, $key, $reset, &$opened, $http) {
+    $reset();
+    $png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+    $files = [['name' => '../Error page (1).PNG', 'data' => $png], ['name' => 'run.php', 'data' => $png], ['name' => 'fake.jpg', 'data' => $png],
+        ['name' => 'a.pdf', 'data' => base64_encode('%PDF-1.4 x')], ['name' => 'big.pdf', 'data' => base64_encode('%PDF-' . str_repeat('a', 5242880))]];
+    $body = $ticketBody('example.org', $key(1), ['files' => $files, 'email' => 'f@example.com']);
+    $want = ['attached' => 2, 'refused' => [['index' => 1, 'reason' => 'type'], ['index' => 2, 'reason' => 'content'], ['index' => 4, 'reason' => 'too_large']]];
+    $r = $send($body);
+    eq([200, $want], [$r[0], $r[1]['files']]);
+    $sent = json_decode(base64_decode(end($opened)['attachments']), true);
+    eq(['Error_page_1.png', 'a.pdf'], array_column($sent, 'name'));
+    eq($png, $sent[0]['data']);
+    $again = $send($body);
+    eq([true, $want], [$again[1]['duplicate'], $again[1]['files']]);
+    eq($err('bad_signature', 401), $send(str_replace('run.php', 'run.png', $body)));
+    DB::table('tblconfiguration')->insert(['setting' => 'TicketAllowedFileTypes', 'value' => '.jpg,.gif,.pdf']);
+    eq(['jpg', 'gif', 'pdf'], MonlamStudioWhmcs\BillingDue\Tickets::limits()['types']);
+    $get = $http('/modules/addons/monlam_studio_whmcs/ticket.php', null);
+    ok($get[0] === 200 && json_decode($get[1], true)['files']['types'] === ['jpg', 'gif', 'pdf'], $get[1]);
+    DB::table('tblconfiguration')->where('setting', 'TicketAllowedFileTypes')->delete();
+    ok(MonlamStudioWhmcs\BillingDue\Tickets::limits(8388608)['max_total_bytes'] < 6300000, 'a small post_max_size shrinks the limit');
+});
+t('when WHMCS refuses the files the ticket opens without them', function () use ($ticketBody, $key, $reset) {
+    $reset();
+    MonlamStudioWhmcs\Core\Features::reset();
+    $body = $ticketBody('example.org', $key(1), ['email' => 'w@example.com', 'files' => [['name' => 'a.pdf', 'data' => base64_encode('%PDF-1.4')]]]);
+    $r = MonlamStudioWhmcs\BillingDue\Tickets::respond('POST', $body, time(), function ($v) {
+        return isset($v['attachments']) ? ['result' => 'error', 'message' => 'no'] : ['result' => 'success', 'tid' => 'NOFILE'];
+    });
+    eq([200, 'NOFILE', ['attached' => 0, 'refused' => [['index' => 0, 'reason' => 'whmcs']]]], [$r[0], $r[1]['ticket'], $r[1]['files']]);
+});
+t('over HTTP: clean JSON, and a request with a 5 MB file', function () use ($http) {
+    $r = $http('/modules/addons/monlam_studio_whmcs/ticket.php', '{}', ['Content-Type: application/json']);
+    eq([400, '{"ok":false,"error":"bad_request"}'], [$r[0], $r[1]]);
+    $r = $http('/modules/addons/monlam_studio_whmcs/ticket.php', str_repeat('a', 15000000), ['Content-Type: application/json']);
+    eq([413, '{"ok":false,"error":"too_large"}'], [$r[0], $r[1]]);
 });
 finish();

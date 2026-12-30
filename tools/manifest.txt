@@ -31,6 +31,7 @@ monlam_studio_whmcs/docs/QUICKPAY-RECONCILIATION.md
 monlam_studio_whmcs/docs/QUICKPAY-SECURITY-DESIGN.md
 monlam_studio_whmcs/docs/SAFE-SHUTDOWN.md
 monlam_studio_whmcs/docs/SECURITY-AUDIT.md
+monlam_studio_whmcs/docs/SUPPORT-TICKETS.md
 monlam_studio_whmcs/docs/TEST-RESULTS.md
 monlam_studio_whmcs/docs/UPDATES.md
 monlam_studio_whmcs/docs/WORDPRESS-DUE-DATE.md
@@ -44,6 +45,7 @@ monlam_studio_whmcs/features/billing_due/lib/Endpoint.php
 monlam_studio_whmcs/features/billing_due/lib/HookHandlers.php
 monlam_studio_whmcs/features/billing_due/lib/Pairing.php
 monlam_studio_whmcs/features/billing_due/lib/Store.php
+monlam_studio_whmcs/features/billing_due/lib/Tickets.php
 monlam_studio_whmcs/features/billing_due/lib/bootstrap.php
 monlam_studio_whmcs/features/billing_due/lib/index.php
 monlam_studio_whmcs/features/index.php
@@ -107,6 +109,7 @@ monlam_studio_whmcs/index.php
 monlam_studio_whmcs/monlam_studio_whmcs.php
 monlam_studio_whmcs/pair.php
 monlam_studio_whmcs/pay.php
+monlam_studio_whmcs/ticket.php
 monlam_studio_whmcs/webhook.php
 monlam_whmcssuite/billing.php
 monlam_whmcssuite/hooks.php

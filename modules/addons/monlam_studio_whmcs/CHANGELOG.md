@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.12.0] - Development Preview
+
+Tested against a stand-in for WHMCS; not yet run in a WHMCS install.
+
+### Added
+- Website support forms can attach up to 3 images or PDFs (5 MB each, 10 MB in all), limited to the types WHMCS allows. A refused file does not stop the ticket. On by default once tickets are on. New column `files` in `mod_monlam_tickets`, added on upgrade.
+
+## [0.11.0] - Development Preview
+
+Tested against a stand-in for WHMCS; not yet run in a WHMCS install.
+
+### Added
+- The support form of a WordPress or PrestaShop site can open a WHMCS ticket, through the new signed endpoint `ticket.php` (see `docs/SUPPORT-TICKETS.md`). Off by default: switch it on and pick the department on the **Website Due Dates** tab. New table `mod_monlam_tickets`, added on upgrade.
+
 ## [0.10.0] - Development Preview
 
 Tested against a stand-in for WHMCS; not yet run in a WHMCS install.

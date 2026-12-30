@@ -22,6 +22,7 @@ final class Schema
     const KEYS = 'mod_monlam_sitekeys';
     const HITS = 'mod_monlam_billing_hits';
     const PAIRS = 'mod_monlam_pairing';
+    const TICKETS = 'mod_monlam_tickets';
 
     /** Idempotent. Never drops anything. */
     public static function install(): void
@@ -60,6 +61,21 @@ final class Schema
         } elseif (!$s->hasColumn(self::PAIRS, 'platform')) {
             $s->table(self::PAIRS, function ($t) {
                 $t->string('platform', 12)->nullable();
+            });
+        }
+        if (!$s->hasTable(self::TICKETS)) {
+            $s->create(self::TICKETS, function ($t) {
+                self::base($t);
+                $t->string('domain', 191);
+                $t->char('request_id', 32);
+                $t->string('tid', 32)->nullable();
+                $t->dateTime('created_at');
+                $t->primary(['domain', 'request_id']);
+                $t->text('files')->nullable();
+            });
+        } elseif (!$s->hasColumn(self::TICKETS, 'files')) {
+            $s->table(self::TICKETS, function ($t) {
+                $t->text('files')->nullable();
             });
         }
     }
