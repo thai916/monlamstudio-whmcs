@@ -18,9 +18,10 @@ The URL is the stored billing endpoint with `billing.php` replaced by `ticket.ph
 | `website` | string | optional (`""` or omitted), at most 200 characters |
 | `message` | string | required, the "issue" text, 1 to 5000 characters, plain text |
 | `platform` | string | optional, `wordpress` or `prestashop`, a label only, not signed |
+| `files` | array | optional, see **Attachments** (addon 0.12.0 or later) |
 | `sig` | string | lowercase hex, see below |
 
-The whole body is at most 40,960 bytes. Text is UTF-8.
+Without files the whole body is at most 40,960 bytes. Text is UTF-8.
 
 ## Signature
 HMAC-SHA256, keyed with the 64-character site key **as text**, of these eight lines joined with one line feed (no trailing one):
@@ -46,6 +47,39 @@ $sig = hash_hmac('sha256', implode("\n", ['ticket-v1', $domain, $ts, $requestId,
 **Test vector.** key `0123456789abcdef` repeated 4 times, domain `example.org`, ts `1767000000`, request_id `00112233445566778899aabbccddeeff`, name `Jane Doe`, email `jane@example.com`, website `https://example.org/shop`, message `The checkout page is blank.` + line feed + `Second line.` gives
 `64769387595a28ea8d10e24fb7ec9f33` followed by `7e19b2abc0aef15cab1a48467f310c22` (one string of 64 characters).
 
+## Attachments
+Optional. A request without `files` (or with `[]`) is signed and answered exactly as above, so current modules keep working.
+
+**First ask what WHMCS accepts:** `GET …/ticket.php` (no body, no signature) answers
+```json
+{"ok":true,"files":{"max_count":3,"max_bytes":5242880,"max_total_bytes":10485760,"types":["jpg","jpeg","png","gif","webp","pdf"]}}
+```
+Cache it for up to an hour. Show the attachment field only when this answers 200 with `max_count` above 0. An older addon answers `bad_request` and takes no files; so do not send `files` to it. `types` is the safe list above reduced to what WHMCS itself allows (*Allowed File Attachment Types*), and the sizes shrink if the server's PHP cannot take that much, so use the values returned. `disabled` (403) means tickets are off.
+
+**Send** `"files":[{"name":"screenshot.png","data":"<standard base64 of the file>"}]`, sizes counted in decoded bytes.
+
+**Sign** by adding, after the message hash, one line per file in array order: `<sha256 hex of name> <sha256 hex of the file's bytes>` (one space). No files, no extra lines.
+
+Test vector: the request above plus one file named `screenshot.png` whose base64 is `iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==` gives `c49ef9a122b94e80808d6a828247359a` followed by `477dbf0623e103f51d1af613b1873237`.
+
+**A refused file does not stop the ticket.** The ticket is opened with the accepted files and the message, and the answer says which were left out:
+```json
+{"ok":true,"ticket":"ABC-123456","duplicate":false,"files":{"attached":1,"refused":[{"index":1,"reason":"type"}]}}
+```
+`index` is the position in your array, from 0. `files` is present only when files were sent. Tell the visitor the message was sent and which file was not.
+
+| `reason` | Meaning |
+|---|---|
+| `type` | the extension is not in `types` |
+| `content` | the bytes are not really that kind of file, or it is empty |
+| `too_large` | over `max_bytes` |
+| `total_too_large` | would take the accepted files over `max_total_bytes` |
+| `too_many` | more than `max_count` |
+| `disabled` | attachments are switched off |
+| `whmcs` | WHMCS refused the files; the ticket was opened without them |
+
+Two more errors: `invalid_field` with `"field":"files"` when `files` is not a list of at most 10 `{name, data}` objects (name up to 255 characters, data valid base64), and `too_large` (HTTP 413) when the whole request is bigger than WHMCS can take: send again without files, same `request_id`. Allow at least 60 s for a request with files. Visitor file names are reduced to safe characters in the ticket.
+
 ## Answers
 Success, HTTP 200: `{"ok":true,"ticket":"ABC-123456","duplicate":false}`. `ticket` is the number the visitor sees. A retry of a request_id that already made a ticket answers the same number with `duplicate: true` and creates nothing.
 
@@ -69,4 +103,4 @@ On any failure, including a timeout, keep what the visitor typed and never claim
 Per clock hour: 10 new tickets for one website's hosting service (30 per day), 3 for one visitor email address per service, 100 from one server IP address. Retries of an existing ticket do not count towards the first three. Sites keep their own honeypot, minimum time and hourly limits.
 
 ## In WHMCS
-Switch on under **Website Due Dates ▸ Support tickets from websites** (off by default; *Billing due date for websites* must be `enabled`) and choose the department (default: the one named Support). The ticket is opened for the visitor's name and email, **not** for the client's account: the address is unverified. It says which website it came from. WHMCS sends its usual "ticket opened" email to that address unless the option is unticked.
+Switch on under **Website Due Dates ▸ Support tickets from websites** (off by default, with attachments on; *Billing due date for websites* must be `enabled`) and choose the department (default: the one named Support). The ticket is opened for the visitor's name and email, **not** for the client's account: the address is unverified. It says which website it came from. WHMCS sends its usual "ticket opened" email to that address unless the option is unticked.

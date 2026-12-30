@@ -114,6 +114,7 @@ JS;
                 Kv::set(Tickets::KV, $on ? '1' : '0');
                 Kv::set(Tickets::KV_DEPARTMENT, (string) $department);
                 Kv::set(Tickets::KV_CONFIRM, !empty($in['confirm']) ? '1' : '0');
+                Kv::set(Tickets::KV_FILES, !empty($in['files']) ? '1' : '0');
                 Log::activity('support tickets from websites ' . ($on ? 'on' : 'off') . ', department #' . $department . ', by admin #' . Access::adminId());
                 return ['success', 'Support ticket settings saved.'];
             case 'set_pairing':
@@ -232,6 +233,7 @@ JS;
         $h .= '<form method="post" style="margin-bottom:15px">' . self::hidden(['token' => self::csrf(), 'monlam_billing_action' => 'set_tickets'])
             . $box('tickets', Tickets::enabled(), 'Accept support forms from websites')
             . $box('confirm', Tickets::confirmationEmail(), 'Email the sender the usual "ticket opened" message')
+            . $box('files', Tickets::filesEnabled(), 'Accept screenshots and PDFs (up to 3, within the types WHMCS allows)')
             . '<p>Department <select name="department" class="form-control input-sm" style="width:auto;display:inline-block">';
         $current = Tickets::department();
         foreach ($departments as $d) {

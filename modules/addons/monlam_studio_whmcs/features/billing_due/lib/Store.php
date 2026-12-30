@@ -71,6 +71,11 @@ final class Schema
                 $t->string('tid', 32)->nullable();
                 $t->dateTime('created_at');
                 $t->primary(['domain', 'request_id']);
+                $t->text('files')->nullable();
+            });
+        } elseif (!$s->hasColumn(self::TICKETS, 'files')) {
+            $s->table(self::TICKETS, function ($t) {
+                $t->text('files')->nullable();
             });
         }
     }

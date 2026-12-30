@@ -27,7 +27,15 @@ final class Tickets
     const KV_DEPARTMENT = 'billing_due:tickets_department';
     const KV_CONFIRM = 'billing_due:tickets_confirm';
     const MAX_BODY = 40960;
-    const HTTP_STATUS = ['bad_request' => 400, 'invalid_field' => 422, 'stale_request' => 401, 'bad_signature' => 401, 'disabled' => 403,
+    const KV_FILES = 'billing_due:tickets_files';
+    const MAX_FILES = 3;
+    const MAX_FILE_BYTES = 5242880;
+    const MAX_TOTAL_BYTES = 10485760;
+    /** More entries than this is a broken request rather than a visitor's choice. */
+    const MAX_LISTED = 10;
+    /** extension => PHP image type, or 0 for PDF. Only these, whatever else WHMCS allows. */
+    const TYPES = ['jpg' => IMAGETYPE_JPEG, 'jpeg' => IMAGETYPE_JPEG, 'png' => IMAGETYPE_PNG, 'gif' => IMAGETYPE_GIF, 'webp' => IMAGETYPE_WEBP, 'pdf' => 0];
+    const HTTP_STATUS = ['bad_request' => 400, 'invalid_field' => 422, 'stale_request' => 401, 'bad_signature' => 401, 'disabled' => 403, 'too_large' => 413,
         'not_found' => 404, 'in_progress' => 409, 'rate_limited' => 429, 'ticket_failed' => 503];
     /** field => longest length in characters */
     const FIELDS = ['name' => 100, 'email' => 254, 'website' => 200, 'message' => 5000];
@@ -47,6 +55,43 @@ final class Tickets
     public static function confirmationEmail(): bool
     {
         return Kv::get(self::KV_CONFIRM, '1') === '1';
+    }
+
+    public static function filesEnabled(): bool
+    {
+        return Kv::get(self::KV_FILES, '1') === '1';
+    }
+
+    /** The safe types, reduced to WHMCS's "Allowed File Attachment Types" when that is set. */
+    private static function types(): array
+    {
+        $setting = strtolower((string) \WHMCS\Config\Setting::getValue('TicketAllowedFileTypes'));
+        $allowed = array_filter(array_map(function ($t) { return trim($t, " .\t\r\n"); }, explode(',', $setting)), 'strlen');
+        $safe = array_keys(self::TYPES);
+        return $allowed === [] ? $safe : array_values(array_intersect($safe, $allowed));
+    }
+
+    private static function phpBytes(string $name): int
+    {
+        $v = trim((string) ini_get($name));
+        $n = (int) $v;
+        $unit = strtolower(substr($v, -1));
+        return $n * ($unit === 'g' ? 1073741824 : ($unit === 'm' ? 1048576 : ($unit === 'k' ? 1024 : 1)));
+    }
+
+    /** @param int|null $postMax PHP's post_max_size in bytes, 0 = no limit */
+    public static function limits(?int $postMax = null): array
+    {
+        $postMax = $postMax ?? self::phpBytes('post_max_size');
+        $total = $postMax > 0 ? min(self::MAX_TOTAL_BYTES, max(0, (int) floor(($postMax - self::MAX_BODY) * 3 / 4) - 1024)) : self::MAX_TOTAL_BYTES;
+        $types = self::filesEnabled() ? self::types() : [];
+        return ['max_count' => $types === [] || $total === 0 ? 0 : self::MAX_FILES, 'max_bytes' => min(self::MAX_FILE_BYTES, $total),
+            'max_total_bytes' => $total, 'types' => $types];
+    }
+
+    private static function maxBody(): int
+    {
+        return self::MAX_BODY + (int) ceil(self::MAX_TOTAL_BYTES * 4 / 3) + 4096;
     }
 
     /** @return \stdClass[] id and name, in WHMCS's own order */
@@ -78,8 +123,15 @@ final class Tickets
 
     public static function handle(): void
     {
-        $body = (string) file_get_contents('php://input', false, null, 0, self::MAX_BODY + 1);
-        list($status, $payload) = self::respond((string) ($_SERVER['REQUEST_METHOD'] ?? ''), $body, time());
+        $method = (string) ($_SERVER['REQUEST_METHOD'] ?? '');
+        $length = (int) ($_SERVER['CONTENT_LENGTH'] ?? 0);
+        $postMax = self::phpBytes('post_max_size');
+        if ($method === 'POST' && ($length > self::maxBody() || ($postMax > 0 && $length > $postMax))) {
+            list($status, $payload) = self::refuse('too_large', time());
+        } else {
+            $body = (string) file_get_contents('php://input', false, null, 0, self::maxBody() + 1);
+            list($status, $payload) = self::respond($method, $body, time());
+        }
         Endpoint::send($status, $payload);
     }
 
@@ -105,6 +157,22 @@ final class Tickets
             }
             $out[$field] = $value;
         }
+        $files = $in['files'] ?? [];
+        if (!is_array($files) || count($files) > self::MAX_LISTED || array_values($files) !== $files) {
+            return 'files';
+        }
+        $out['files'] = [];
+        foreach ($files as $file) {
+            $data = is_array($file) && is_string($file['data'] ?? null) ? base64_decode($file['data'], true) : false;
+            if ($data === false || !is_string($file['name'] ?? null) || mb_strlen($file['name'], 'UTF-8') > 255) {
+                return 'files';
+            }
+            $out['files'][] = ['name' => $file['name'], 'data' => $data];
+        }
+        // Without files the body keeps its old, small limit.
+        if ($out['files'] === [] && strlen($body) > self::MAX_BODY) {
+            return '';
+        }
         return $out;
     }
 
@@ -114,7 +182,56 @@ final class Tickets
         foreach (array_keys(self::FIELDS) as $field) {
             $lines[] = hash('sha256', $request[$field]);
         }
+        foreach ($request['files'] ?? [] as $file) {
+            $lines[] = hash('sha256', $file['name']) . ' ' . hash('sha256', $file['data']);
+        }
         return hash_hmac('sha256', implode("\n", $lines), $key);
+    }
+
+    /** @return array [list of ['name', 'data' => bytes] to attach, list of ['index', 'reason'] left out] */
+    public static function screen(array $files, array $limits): array
+    {
+        $accepted = [];
+        $refused = [];
+        $total = 0;
+        foreach ($files as $index => $file) {
+            $name = str_replace('\\', '/', $file['name']);
+            $name = substr($name, (int) strrpos('/' . $name, '/'));
+            $dot = strrpos($name, '.');
+            $ext = $dot === false ? '' : strtolower(substr($name, $dot + 1));
+            $size = strlen($file['data']);
+            $reason = '';
+            if ($limits['max_count'] === 0) {
+                $reason = 'disabled';
+            } elseif (count($accepted) >= $limits['max_count']) {
+                $reason = 'too_many';
+            } elseif (!in_array($ext, $limits['types'], true)) {
+                $reason = 'type';
+            } elseif ($size > $limits['max_bytes']) {
+                $reason = 'too_large';
+            } elseif (!self::looksLike($file['data'], $ext)) {
+                $reason = 'content';
+            } elseif ($total + $size > $limits['max_total_bytes']) {
+                $reason = 'total_too_large';
+            }
+            if ($reason !== '') {
+                $refused[] = ['index' => $index, 'reason' => $reason];
+                continue;
+            }
+            $total += $size;
+            $stem = trim((string) preg_replace('/[^A-Za-z0-9_-]+/', '_', substr($name, 0, $dot)), '_');
+            $accepted[] = ['name' => ($stem === '' ? 'attachment' : substr($stem, 0, 60)) . '.' . $ext, 'data' => $file['data']];
+        }
+        return [$accepted, $refused];
+    }
+
+    private static function looksLike(string $data, string $ext): bool
+    {
+        if (self::TYPES[$ext] === 0) {
+            return strncmp($data, '%PDF-', 5) === 0;
+        }
+        $info = $data === '' ? false : @getimagesizefromstring($data);
+        return is_array($info) && $info[2] === self::TYPES[$ext];
     }
 
     /**
@@ -123,7 +240,11 @@ final class Tickets
      */
     public static function respond(string $method, string $body, int $now, ?callable $open = null): array
     {
-        $request = $method === 'POST' && strlen($body) <= self::MAX_BODY ? self::parse($body) : '';
+        if ($method === 'GET') {
+            return Features::newOperationsAllowed('billing_due') && self::enabled()
+                ? [200, ['ok' => true, 'files' => self::limits()]] : [self::HTTP_STATUS['disabled'], ['ok' => false, 'error' => 'disabled']];
+        }
+        $request = $method === 'POST' && strlen($body) <= self::maxBody() ? self::parse($body) : '';
         if ($request === '') {
             return self::refuse('bad_request', $now);
         }
@@ -167,7 +288,8 @@ final class Tickets
         $id = $request['request_id'];
         $done = TicketLog::find($domain, $id);
         if ($done !== null && $done->tid !== null) {
-            return [200, ['ok' => true, 'ticket' => (string) $done->tid, 'duplicate' => true]];
+            $files = json_decode((string) ($done->files ?? ''), true);
+            return [200, ['ok' => true, 'ticket' => (string) $done->tid, 'duplicate' => true] + (is_array($files) ? ['files' => $files] : [])];
         }
         if (!TicketLog::claim($domain, $id, $now)) {
             return self::refuse('in_progress', $now, $domain);
@@ -181,13 +303,33 @@ final class Tickets
         }
         $why = '';
         $tid = '';
+        $attached = [];
+        $refused = [];
         try {
             $department = self::department();
             if ($department === 0) {
                 $why = 'there is no support department';
             } else {
                 $values = self::ticket($request, $department, Contract::platform($body));
-                $result = $open === null ? localAPI('OpenTicket', $values) : $open($values);
+                list($attached, $refused) = self::screen($request['files'], self::limits());
+                $open = $open ?? function (array $v) { return localAPI('OpenTicket', $v); };
+                if ($attached !== []) {
+                    $encoded = array_map(function ($f) { return ['name' => $f['name'], 'data' => base64_encode($f['data'])]; }, $attached);
+                    $result = $open($values + ['attachments' => base64_encode((string) json_encode($encoded))]);
+                    // An explicit error means nothing was created: the message must not be lost over its files.
+                    if (($result['result'] ?? '') === 'error') {
+                        Log::activity('WHMCS refused the attachments of a support form from ' . $domain . ': ' . (string) ($result['message'] ?? ''));
+                        foreach (array_keys($request['files']) as $index) {
+                            if (!in_array($index, array_column($refused, 'index'), true)) {
+                                $refused[] = ['index' => $index, 'reason' => 'whmcs'];
+                            }
+                        }
+                        $attached = [];
+                        $result = $open($values);
+                    }
+                } else {
+                    $result = $open($values);
+                }
                 if (($result['result'] ?? '') === 'success' && (string) ($result['tid'] ?? '') !== '') {
                     $tid = (string) $result['tid'];
                 } else {
@@ -202,10 +344,14 @@ final class Tickets
             Log::activity('support ticket from ' . $domain . ' could not be opened: ' . $why);
             return [self::HTTP_STATUS['ticket_failed'], ['ok' => false, 'error' => 'ticket_failed']];
         }
+        $files = $request['files'] === [] ? null : ['attached' => count($attached), 'refused' => $refused];
         TicketLog::done($domain, $id, $tid);
+        if ($files !== null) {
+            TicketLog::files($domain, $id, $files);
+        }
         SiteKeys::touch($sid);
         Log::activity('support ticket #' . $tid . ' opened from the website form of ' . $domain . ' (service #' . $sid . ')');
-        return [200, ['ok' => true, 'ticket' => $tid, 'duplicate' => false]];
+        return [200, ['ok' => true, 'ticket' => $tid, 'duplicate' => false] + ($files === null ? [] : ['files' => $files])];
     }
 
     /** Values for OpenTicket. No clientid: the address is unverified. */
@@ -268,6 +414,15 @@ final class TicketLog
     public static function done(string $domain, string $requestId, string $tid): void
     {
         self::query($domain, $requestId)->update(['tid' => substr($tid, 0, 32)]);
+    }
+
+    public static function files(string $domain, string $requestId, array $files): void
+    {
+        try {
+            self::query($domain, $requestId)->update(['files' => json_encode($files)]);
+        } catch (\Throwable $e) {
+            // The column appears when the upgrade runs; until then a retry answers without the file details.
+        }
     }
 
     public static function release(string $domain, string $requestId): void
