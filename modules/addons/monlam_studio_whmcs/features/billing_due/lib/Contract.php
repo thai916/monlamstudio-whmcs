@@ -1,6 +1,6 @@
 <?php
 /**
- * Monlam Studio WHMCS (Billing due date for WordPress sites) - contract v1 with the Monlam Studio WordPress plugin (pure functions)
+ * Monlam Studio WHMCS (Billing due date for websites) - contract v1 with the Monlam Studio website plugins (pure functions)
  *
  * Copyright (C) 2026 Yak Brains
  * SPDX-License-Identifier: AGPL-3.0-only
@@ -12,7 +12,7 @@ if (!defined('WHMCS')) {
     die('This file cannot be accessed directly');
 }
 
-/** Anything that changes here must change in the WordPress plugin too. */
+/** Anything that changes here must change in the website plugins too. */
 final class Contract
 {
     const VERSION = 1;
@@ -24,6 +24,17 @@ final class Contract
     const HTTP_STATUS = ['bad_request' => 400, 'stale_request' => 401, 'bad_signature' => 401, 'disabled' => 403, 'not_found' => 404, 'rate_limited' => 429];
     /** Billing cycles that never have a next due date. */
     const NO_DUE_DATE_CYCLES = ['free', 'free account', 'one time', 'onetime'];
+
+    /** Optional, unsigned "platform" field of either request: a label for the administrator, never used to decide anything. */
+    const PLATFORMS = ['wordpress' => 'WordPress', 'prestashop' => 'PrestaShop'];
+
+    /** @return string|null a key of PLATFORMS, or null when not stated (missing, unknown or not a string) */
+    public static function platform(string $body): ?string
+    {
+        $in = json_decode($body, true, 8);
+        $p = is_array($in) ? ($in['platform'] ?? null) : null;
+        return is_string($p) && isset(self::PLATFORMS[$p]) ? $p : null;
+    }
 
     public static function isMode($mode): bool
     {

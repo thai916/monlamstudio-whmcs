@@ -1,6 +1,6 @@
 <?php
 /**
- * Monlam Studio WHMCS (Billing due date for WordPress sites) - automatic pairing ("pairing v1") with the Monlam Studio WordPress plugin
+ * Monlam Studio WHMCS (Billing due date for websites) - automatic pairing ("pairing v1") with the Monlam Studio website plugins
  *
  * A site asks for its key with the SHA-256 of a random secret. WHMCS calls the site's own domain and asks for that secret:
  * only the real site has it. The key is then returned in the reply to the site's request.
@@ -20,7 +20,7 @@ if (!defined('WHMCS')) {
     die('This file cannot be accessed directly');
 }
 
-/** Anything that changes here must change in the WordPress plugin too. */
+/** Anything that changes here must change in the website plugins (WordPress and PrestaShop) too. */
 final class Pairing
 {
     const VERSION = 1;
@@ -82,6 +82,7 @@ final class Pairing
             return self::refuse('bad_request', $now);
         }
         $domain = $request['domain'];
+        $platform = Contract::platform($body);
         if (!Features::newOperationsAllowed('billing_due') || !self::enabled()) {
             return self::refuse('disabled', $now, $domain);
         }
@@ -92,32 +93,34 @@ final class Pairing
             return self::refuse('rate_limited', $now, $domain);
         }
         if (!Contract::isFresh($request['ts'], $now)) {
-            return self::refuse('stale_request', $now, $domain, 0, '');
+            return self::refuse('stale_request', $now, $domain, 0, '', $platform);
         }
         $onDomain = Services::forDomain($domain);
         $services = Services::counted($onDomain);
         if ($services === []) {
-            return self::refuse('not_found', $now, $domain, 0, $onDomain === [] ? '' : 'the services on this domain are not of a ticked product: ' . self::ids($onDomain));
+            return self::refuse('not_found', $now, $domain, 0, $onDomain === [] ? '' : 'the services on this domain are not of a ticked product: ' . self::ids($onDomain), $platform);
         }
         // With products ticked, one client's services share one answer; without, or across clients, a person has to choose.
         $clients = array_unique(array_map(function ($s) { return (int) $s->userid; }, $services));
         if (count($services) > 1 && (Products::ticked() === [] || count($clients) > 1)) {
-            return self::refuse('ambiguous', $now, $domain, 0, self::ids($services));
+            return self::refuse('ambiguous', $now, $domain, 0, self::ids($services), $platform);
         }
         $shown = array_values(array_filter($services, function ($s) { return Modes::effective(SiteKeys::row((int) $s->id)) !== 'off'; }));
         $serviceId = (int) ($shown[0] ?? $services[0])->id;
         $why = $confirm === null ? Callback::confirm($domain, $request['challenge']) : $confirm($domain, $request['challenge']);
         if ($why !== '') {
-            return self::refuse('confirm_failed', $now, $domain, $serviceId, $why);
+            return self::refuse('confirm_failed', $now, $domain, $serviceId, $why, $platform);
         }
         // Creates a key only for a service that has none; an existing key is never replaced.
         $key = SiteKeys::plain(SiteKeys::ensure($serviceId));
         if ($key === '') {
             Attempts::failed($domain, $serviceId, 'disabled', 'the stored site key cannot be read: regenerate it, then pair again', $now);
+            Attempts::platform($domain, $platform, false);
             Log::activity('automatic pairing failed for ' . $domain . ': the site key of service #' . $serviceId . ' cannot be read');
             return [503, ['ok' => false, 'error' => 'disabled']];
         }
         Attempts::connected($domain, $serviceId, $now);
+        Attempts::platform($domain, $platform, true);
         Log::activity('automatic pairing: ' . $domain . ' connected to service #' . $serviceId);
         return [200, ['ok' => true, 'domain' => $domain, 'endpoint' => Urls::endpoint(), 'site_key' => $key]];
     }
@@ -128,13 +131,14 @@ final class Pairing
     }
 
     /** @param int|null $serviceId null = do not list the attempt on the admin page */
-    private static function refuse(string $error, int $now, string $domain = '', ?int $serviceId = null, string $detail = ''): array
+    private static function refuse(string $error, int $now, string $domain = '', ?int $serviceId = null, string $detail = '', ?string $platform = null): array
     {
         $ip = RateLimiter::clientIp();
         // The endpoint is public: cap what one address can write to the Activity Log and to the attempts list.
         if (RateLimiter::hit('pair-failure|' . $ip, self::PER_IP_HOUR, 3600, $now)) {
             if ($serviceId !== null) {
                 Attempts::failed($domain, $serviceId, $error, $detail, $now);
+                Attempts::platform($domain, $platform, false);
             }
             Log::activity('automatic pairing refused: ' . $error . ($domain === '' ? '' : ' for ' . $domain) . ($detail === '' ? '' : ' (' . $detail . ')') . ' from ' . $ip);
         }
@@ -312,6 +316,20 @@ final class Attempts
             $data['serviceid'] = $serviceId;
         }
         self::save($domain, $data);
+    }
+
+    /** A failed attempt never relabels a connected domain: the field is unsigned. */
+    public static function platform(string $domain, ?string $platform, bool $connected): void
+    {
+        try {
+            $query = Capsule::table(Schema::PAIRS)->where('domain', $domain);
+            if (!$connected) {
+                $query->whereNull('connected_at');
+            }
+            $query->update(['platform' => $platform]);
+        } catch (\Throwable $e) {
+            // The column appears when the upgrade runs; until then pairing works without the label.
+        }
     }
 
     private static function save(string $domain, array $data): void

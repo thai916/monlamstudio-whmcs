@@ -1,6 +1,6 @@
 <?php
 /**
- * Monlam Studio WHMCS (Billing due date for WordPress sites) - public JSON endpoint for the Monlam Studio WordPress plugin.
+ * Monlam Studio WHMCS (Billing due date for websites) - public JSON endpoint for the Monlam Studio website plugins.
  * Signed POST requests only; see docs/WORDPRESS-DUE-DATE.md for the contract.
  *
  * Copyright (C) 2026 Yak Brains
@@ -25,7 +25,7 @@ try {
     MonlamStudioWhmcs\BillingDue\Endpoint::handle();
 } catch (Throwable $e) {
     if (function_exists('logActivity')) {
-        logActivity('Monlam Studio WHMCS: WordPress due date - endpoint error: ' . get_class($e));
+        logActivity('Monlam Studio WHMCS: Website due date - endpoint error: ' . get_class($e));
     }
     http_response_code(503);
     header('Content-Type: application/json');

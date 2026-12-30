@@ -1,6 +1,6 @@
 <?php
 /**
- * Monlam Studio WHMCS - unified admin area (Overview, Pause Reminders, Quick Pay, WordPress Due Dates, Activity Logs, Settings, Updates).
+ * Monlam Studio WHMCS - unified admin area (Overview, Pause Reminders, Quick Pay, Website Due Dates, Activity Logs, Settings, Updates).
  * Native WHMCS styling only. Every state change is a POST protected by the WHMCS admin token and a
  * server-side permission check; nothing relies on a button being hidden.
  *
@@ -18,7 +18,7 @@ if (!defined('WHMCS')) {
 
 final class AdminRouter
 {
-    const VIEWS = array('overview' => 'Overview', 'pause_reminders' => 'Pause Reminders & Suspension', 'quick_pay' => 'Quick Pay', 'billing_due' => 'WordPress Due Dates', 'logs' => 'Activity Logs', 'settings' => 'Settings', 'updates' => 'Updates');
+    const VIEWS = array('overview' => 'Overview', 'pause_reminders' => 'Pause Reminders & Suspension', 'quick_pay' => 'Quick Pay', 'billing_due' => 'Website Due Dates', 'logs' => 'Activity Logs', 'settings' => 'Settings', 'updates' => 'Updates');
 
     private static function e($v): string
     {
@@ -158,7 +158,7 @@ final class AdminRouter
         }
         $out = '';
         if (Features::state('billing_due') !== 'enabled') {
-            $out .= self::alert('warning', 'This feature is "' . Features::state('billing_due') . '": WordPress sites get the answer "disabled". Enable it on the Settings tab.');
+            $out .= self::alert('warning', 'This feature is "' . Features::state('billing_due') . '": websites get the answer "disabled". Enable it on the Settings tab.');
         }
         return $out . \MonlamStudioWhmcs\BillingDue\AdminUi::render($base);
     }

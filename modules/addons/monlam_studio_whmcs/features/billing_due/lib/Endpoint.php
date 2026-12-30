@@ -1,6 +1,6 @@
 <?php
 /**
- * Monlam Studio WHMCS (Billing due date for WordPress sites) - public endpoint logic (called from billing.php)
+ * Monlam Studio WHMCS (Billing due date for websites) - public endpoint logic (called from billing.php)
  *
  * Copyright (C) 2026 Yak Brains
  * SPDX-License-Identifier: AGPL-3.0-only

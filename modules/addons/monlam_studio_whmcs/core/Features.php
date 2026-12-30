@@ -23,7 +23,7 @@ final class Features
 {
     const ALL = array('pause_reminders', 'quick_pay', 'billing_due');
     const STATES = array('disabled', 'enabled', 'draining', 'inactive');
-    const LABELS = array('pause_reminders' => 'Pause Reminders & Suspension', 'quick_pay' => 'Quick Pay', 'billing_due' => 'Billing due date for WordPress sites');
+    const LABELS = array('pause_reminders' => 'Pause Reminders & Suspension', 'quick_pay' => 'Quick Pay', 'billing_due' => 'Billing due date for websites');
 
     private static $loaded = array();
     private static $failed = array();

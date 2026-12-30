@@ -1,6 +1,6 @@
 <?php
 /**
- * Monlam Studio WHMCS (Billing due date for WordPress sites) - site keys, display modes, rate limits and WHMCS lookups
+ * Monlam Studio WHMCS (Billing due date for websites) - site keys, display modes, rate limits and WHMCS lookups
  *
  * Copyright (C) 2026 Yak Brains
  * SPDX-License-Identifier: AGPL-3.0-only
@@ -55,6 +55,11 @@ final class Schema
                 $t->string('error', 20)->nullable();
                 $t->string('detail', 255)->nullable();
                 $t->dateTime('error_at')->nullable();
+                $t->string('platform', 12)->nullable();
+            });
+        } elseif (!$s->hasColumn(self::PAIRS, 'platform')) {
+            $s->table(self::PAIRS, function ($t) {
+                $t->string('platform', 12)->nullable();
             });
         }
     }
@@ -285,7 +290,7 @@ final class Log
     public static function activity(string $message): void
     {
         if (function_exists('logActivity')) {
-            logActivity('Monlam Studio WHMCS: WordPress due date - ' . substr($message, 0, 400));
+            logActivity('Monlam Studio WHMCS: Website due date - ' . substr($message, 0, 400));
         }
     }
 }

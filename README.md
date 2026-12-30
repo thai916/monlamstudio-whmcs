@@ -20,7 +20,7 @@ One WHMCS addon (`monlam_studio_whmcs`) containing three independently managed i
 |---|---|
 | **Pause Reminders** (with **Hosting Protection**) | Pause the automatic payment reminders of individual invoices, resume them with a new due date, and optionally keep the invoice's hosting services from being suspended/terminated by WHMCS automation in the meantime. |
 | **Quick Pay** (with **Payment Reconciliation**) | A permanent, revocable, login-free payment URL for invoice emails that creates a **Razorpay Payment Link** on demand and books the verified payment back into WHMCS. It *complements* the official Razorpay gateway; it is not a gateway and does not modify, fork or replace it. |
-| **Billing due date for WordPress sites** | Lets the Monlam Studio WordPress plugin show a hosting client's next due date in their own dashboard, through one signed endpoint (`billing.php`) with a separate key per hosting service. See [`WORDPRESS-DUE-DATE.md`](modules/addons/monlam_studio_whmcs/docs/WORDPRESS-DUE-DATE.md). |
+| **Billing due date for websites** | Lets the Monlam Studio WordPress plugin show a hosting client's next due date in their own dashboard, through one signed endpoint (`billing.php`) with a separate key per hosting service. See [`WORDPRESS-DUE-DATE.md`](modules/addons/monlam_studio_whmcs/docs/WORDPRESS-DUE-DATE.md). |
 
 It consolidates two earlier standalone projects (MD Pause Reminders v0.1, MD Quick Pay v0.1.0), which are kept only as historical references.
 

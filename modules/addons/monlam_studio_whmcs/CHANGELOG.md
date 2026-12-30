@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.10.0] - Development Preview
+
+Tested against a stand-in for WHMCS; not yet run in a WHMCS install.
+
+### Added
+- PrestaShop shops use the same endpoint, pairing, keys and settings as WordPress sites. Both requests take an optional `platform` (`wordpress` or `prestashop`), shown in the list of paired domains. New column `platform` in `mod_monlam_pairing`, added on upgrade.
+
+### Changed
+- The tab is now **Website Due Dates** and the admin wording no longer names only WordPress.
+
 ## [0.9.0] - Development Preview
 
 Tested against a stand-in for WHMCS; not yet run in a WHMCS install.

@@ -1,19 +1,21 @@
-# Billing due date for WordPress sites
+# Billing due date for websites
 
-The Monlam Studio WordPress plugin asks WHMCS for the next due date of the hosting service it runs on, and shows it in the client's WordPress dashboard. The two sides share **contract v1**, described here. Change it on both sides or not at all.
+The Monlam Studio website plugins, **Monlam Studio WP** (WordPress) and **Monlam Studio Presta** (PrestaShop 8 and 9), ask WHMCS for the next due date of the hosting service they run on, and show it in the site's admin area. Both platforms use the same **contract v1**, pairing v1, keys and settings, described here. Change it on both sides or not at all.
+
+Both requests (`billing.php` and `pair.php`) may carry an optional `"platform": "wordpress"` or `"platform": "prestashop"`. A missing value means "not stated" (existing WordPress plugins send none), and any other value is ignored. It is not signed, so it is only a label in the list of paired domains: it never decides the service, key, date or access. It is saved with the pairing attempt, not from `billing.php`, and a failed attempt does not relabel a connected domain.
 
 ## Set up
-1. *Addons ▸ Monlam Studio WHMCS ▸ Settings*: set **Billing due date for WordPress sites** to `enabled`.
-2. Open the **WordPress Due Dates** tab. Copy the endpoint URL and the site key of the service into the WordPress plugin.
+1. *Addons ▸ Monlam Studio WHMCS ▸ Settings*: set **Billing due date for websites** to `enabled`.
+2. Open the **Website Due Dates** tab. Copy the endpoint URL and the site key of the service into the website plugin (WordPress or PrestaShop).
 3. Choose when the date is shown: set the global default, or a value for one service. Everything is **Off** to begin with. The same setting and key are on the service's own page in WHMCS admin.
 
 **Regenerate** replaces a key at once; the site stops getting an answer until the new key is entered there. Changes need the role permission *Configure Addon Modules*. Keys are encrypted in the database and never appear in the client area.
 
 ## Automatic pairing (pairing v1)
-Switch it on under **WordPress Due Dates ▸ Automatic pairing** (it is off by default, and the feature itself must be `enabled`). The plugin then fetches its own key; nothing is copied. The same tab lists each domain that asked, whether it connected, and why not. Where pairing fails, paste the key by hand as above.
+Switch it on under **Website Due Dates ▸ Automatic pairing** (it is off by default, and the feature itself must be `enabled`). The plugin then fetches its own key; nothing is copied. The same tab lists each domain that asked, whether it connected, and why not. Where pairing fails, paste the key by hand as above.
 
 1. The plugin makes a random nonce (64 hex characters) and sends `POST …/modules/addons/monlam_studio_whmcs/pair.php` with `{"v":1,"domain":"example.org","ts":1767000000,"challenge":"<sha256 hex of the nonce text>"}`.
-2. While that request waits, WHMCS sends `{"v":1,"challenge":"…"}` to `https://<domain>/?rest_route=/monlam-studio/v1/pair-confirm`, and if that fails to `https://www.<domain>/` the same way. The site answers `{"ok":true,"nonce":"…"}`.
+2. While that request waits, WHMCS sends `{"v":1,"challenge":"…"}` to `https://<domain>/?rest_route=/monlam-studio/v1/pair-confirm`, and if that fails to `https://www.<domain>/` the same way. The site answers `{"ok":true,"nonce":"…"}`, or HTTP 404 with `{"ok":false}`. The `?rest_route=/monlam-studio/v1/pair-confirm` address is a fixed part of the contract for **every** platform, not only WordPress.
 3. WHMCS replies `{"ok":true,"domain":"…","endpoint":"…/billing.php","site_key":"…"}`. A service that has a key keeps it.
 
 | Error | HTTP | When |
@@ -26,7 +28,7 @@ Switch it on under **WordPress Due Dates ▸ Automatic pairing** (it is off by d
 | `confirm_failed` | 424 | the site did not prove it sent the request |
 | `rate_limited` | 429 | in a clock hour, more than 6 attempts for one domain from one address, 20 for one domain, or 200 from one address |
 
-WHMCS calls only public IP addresses, over HTTPS with certificate verification, to the address it checked, follows no redirect and reads at most 4 KB (5 s to connect, 12 s in total per name). A site that resolves to a private address, for example one on the WHMCS server's own internal network, cannot pair and needs its key pasted. WordPress installed in a subdirectory cannot pair either, because only the domain is sent.
+WHMCS calls only public IP addresses, over HTTPS with certificate verification, to the address it checked, follows no redirect and reads at most 4 KB (5 s to connect, 12 s in total per name). A site that resolves to a private address, for example one on the WHMCS server's own internal network, cannot pair and needs its key pasted. A site installed in a subdirectory cannot pair either, because only the domain is sent.
 
 ## Domains with several services
 Under **Products that count**, tick the hosting and AMC products. Then, for a domain:

@@ -81,7 +81,7 @@ index `(active, next_check_at)` drives the cron batch.
 `kv.schema_version` (currently `1`). `md_quickpay_upgrade()` runs `Schema::install()` which creates anything missing and applies
 numbered migrations in order; it is safe to run repeatedly.
 
-## Billing due date for WordPress sites (v0.4.0)
+## Billing due date for websites (v0.4.0)
 
 `mod_monlam_sitekeys`: `serviceid` **PK** (tblhosting.id), `sitekey` (`e1:` + WHMCS `encrypt()` ciphertext), `mode` (`off`, `always`, `1_month`, `2_months`; `NULL` = global default), `created_at`, `last_seen_at`. The global default is the `billing_due:default_mode` row of `mod_md_bsuite_kv`.
 

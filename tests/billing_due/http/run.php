@@ -109,7 +109,7 @@ t('search, single-service view and other tabs render', function () use ($admin, 
     ok(strpos($r[1], 'suspended.org') !== false && strpos($r[1], 'twice.org') === false);
     foreach (['overview', 'settings', 'logs', 'pause_reminders'] as $f) {
         $r = $admin('module=monlam_studio_whmcs&feature=' . $f);
-        ok($r[0] === 200 && strpos($r[1], 'unexpected error') === false && strpos($r[1], 'v0.8.1') !== false, $f);
+        ok($r[0] === 200 && strpos($r[1], 'unexpected error') === false && strpos($r[1], 'v' . MONLAM_STUDIO_VERSION) !== false, $f);
     }
 });
 t('changes need the token, addon access and the permission', function () use ($admin, $tab) {
@@ -260,7 +260,7 @@ t('failures are logged without key or signature, at most 30 per address and hour
     }
     $log = DB::table('tblactivitylog')->pluck('description')->all();
     eq(30, count($log));
-    eq('Monlam Studio WHMCS: WordPress due date - request refused: bad_signature for example.org from 127.0.0.1', $log[0]);
+    eq('Monlam Studio WHMCS: Website due date - request refused: bad_signature for example.org from 127.0.0.1', $log[0]);
     foreach ($log as $line) {
         ok(!preg_match('/[a-f0-9]{32}/', $line));
     }
@@ -392,6 +392,36 @@ t('free first year, and a client with only an AMC', function () use ($pair, $res
     eq([true, null], $get('all-free.org', 'always'));
     MonlamStudioWhmcs\BillingDue\Modes::setGlobalDefault('1_month');
 });
+t('platform: optional, a label only; unknown or wrongly typed values are ignored', function () use ($raw, $key, $pairHttp, $reset, $attempt, $admin, $tab, $pairBody) {
+    $reset();
+    $ask = function (array $extra) use ($raw, $key) { $ts = time(); return $raw(json_encode(['v' => 1, 'domain' => 'example.org', 'ts' => $ts, 'sig' => hash_hmac('sha256', "example.org\n$ts", $key(1))] + $extra)); };
+    $plain = $ask([]);
+    eq(200, $plain[0]);
+    $pair = function (array $extra, string $why = '') use ($pairBody) {
+        return MonlamStudioWhmcs\BillingDue\Pairing::respond('POST', json_encode(json_decode($pairBody('example.org'), true) + $extra), time(), function () use ($why) { return $why; });
+    };
+    $before = $pair([]);
+    eq(null, $attempt('example.org')['platform']);
+    foreach (['prestashop', 'joomla', 7, ['x'], null] as $value) {
+        eq($plain, $ask(['platform' => $value]), 'billing ' . json_encode($value));
+        eq($before, $pair(['platform' => $value]), 'pair ' . json_encode($value));
+        eq($value === 'prestashop' ? 'prestashop' : null, $attempt('example.org')['platform']);
+    }
+    $reset();
+    eq(200, $pair(['platform' => 'prestashop'])[0]);
+    $pair(['platform' => 'wordpress'], 'HTTP 404');
+    eq('prestashop', $attempt('example.org')['platform']);
+    ok(strpos($admin($tab)[1], '<td>example.org</td><td>PrestaShop</td>') !== false, 'listed');
+});
+t('upgrade adds the platform column and keeps rows and keys', function () use ($key, $attempt) {
+    $was = [$key(1), $attempt('example.org')['connected_at']];
+    DB::schema()->table('mod_monlam_pairing', function ($t) { $t->dropColumn('platform'); });
+    MonlamStudioWhmcs\BillingDue\Attempts::platform('example.org', 'wordpress', true); // before the upgrade: ignored, no error
+    MonlamStudioWhmcs\BillingDue\Schema::install();
+    eq($was, [$key(1), $attempt('example.org')['connected_at']]);
+    eq(null, $attempt('example.org')['platform']);
+});
+
 t('the log holds no key or challenge', function () {
     foreach (DB::table('tblactivitylog')->pluck('description') as $line) {
         ok(!preg_match('/[a-f0-9]{32}/', $line), $line);
