@@ -263,13 +263,34 @@ final class Services
         }));
     }
 
-    /** Id of the oldest unpaid invoice that bills this service, or 0. */
+    /**
+     * Id of the oldest unpaid invoice for this service, or 0. An invoice counts when a line is linked to the service, or when a line
+     * typed by hand (no link) names the service's domain. Always the same client's invoices only.
+     */
     public static function oldestUnpaidInvoice(\stdClass $service): int
     {
-        return (int) Capsule::table('tblinvoiceitems')->join('tblinvoices', 'tblinvoices.id', '=', 'tblinvoiceitems.invoiceid')
-            ->where('tblinvoiceitems.type', 'Hosting')->where('tblinvoiceitems.relid', (int) $service->id)
+        $domain = Contract::normaliseDomain((string) $service->domain);
+        $rows = Capsule::table('tblinvoiceitems')->join('tblinvoices', 'tblinvoices.id', '=', 'tblinvoiceitems.invoiceid')
             ->where('tblinvoices.userid', (int) $service->userid)->where('tblinvoices.status', 'Unpaid')
-            ->orderBy('tblinvoices.duedate')->orderBy('tblinvoices.id')->value('tblinvoices.id');
+            ->orderBy('tblinvoices.duedate')->orderBy('tblinvoices.id')
+            ->get(['tblinvoices.id', 'tblinvoiceitems.type', 'tblinvoiceitems.relid', 'tblinvoiceitems.description']);
+        foreach ($rows as $line) {
+            $type = (string) $line->type;
+            if ($type === 'Hosting' && (int) $line->relid === (int) $service->id) {
+                return (int) $line->id;
+            }
+            // '' = typed on the invoice by hand, 'Item' = a billable item
+            if (($type === '' || $type === 'Item') && self::names((string) $line->description, (string) $domain)) {
+                return (int) $line->id;
+            }
+        }
+        return 0;
+    }
+
+    /** True when the text names exactly this domain (or www. of it), not a subdomain, a longer domain or an email address. */
+    private static function names(string $text, string $domain): bool
+    {
+        return $domain !== '' && preg_match('/(?<![\w.@-])(?:www\.)?' . preg_quote($domain, '/') . '(?![\w@-]|\.\w)/iu', $text) === 1;
     }
 }
 

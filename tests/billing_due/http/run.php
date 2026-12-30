@@ -28,7 +28,7 @@ foreach ([
     'tblconfiguration (setting varchar(64), value text)', 'tbladdonmodules (id int auto_increment primary key, module varchar(64), setting varchar(64), value text)',
     'tblactivitylog (id int auto_increment primary key, date datetime, description text)', 'tblticketdepartments (id int primary key, name varchar(64), `order` int)', 'tbladmins (id int, roleid int)', 'tblproducts (id int, name varchar(64))',
     "tblhosting (id int primary key, userid int, packageid int, domain varchar(255), domainstatus varchar(20), nextduedate date, billingcycle varchar(20))",
-    'tblclients (id int, currency int)', 'tblcurrencies (id int, code char(3))', 'tblinvoices (id int primary key, userid int, status varchar(20), duedate date, paymentmethod varchar(20) default "razorpay")', 'tblpaymentgateways (gateway varchar(20), setting varchar(20), value text)', 'tblinvoiceitems (id int auto_increment primary key, invoiceid int, userid int, type varchar(20), relid int)',
+    'tblclients (id int, currency int)', 'tblcurrencies (id int, code char(3))', 'tblinvoices (id int primary key, userid int, status varchar(20), duedate date, paymentmethod varchar(20) default "razorpay")', 'tblpaymentgateways (gateway varchar(20), setting varchar(20), value text)', 'tblinvoiceitems (id int auto_increment primary key, invoiceid int, userid int, type varchar(20), relid int, description text)',
 ] as $ddl) {
     $pdo->exec("CREATE TABLE $ddl ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 }
@@ -168,6 +168,25 @@ t('a monthly service stops showing once no invoice is unpaid; paid, cancelled an
     }
     DB::table('tblinvoiceitems')->where('invoiceid', 200)->delete();
     DB::table('tblinvoices')->where('id', 200)->delete();
+});
+t('an invoice made by hand counts when a line names the domain, for the same client only', function () use ($ask, $key) {
+    $line = function (int $user, string $text, string $type = '') use ($ask, $key) {
+        DB::table('tblinvoices')->insert(['id' => 300, 'userid' => $user, 'status' => 'Unpaid', 'duedate' => date('Y-m-d')]);
+        DB::table('tblinvoiceitems')->insert(['invoiceid' => 300, 'userid' => $user, 'type' => $type, 'relid' => 0, 'description' => $text]);
+        $unpaid = $ask('suspended.org', $key(2))[1]['unpaid_invoice'];
+        DB::table('tblinvoiceitems')->where('invoiceid', 300)->delete();
+        DB::table('tblinvoices')->where('id', 300)->delete();
+        return $unpaid;
+    };
+    foreach (['Hosting suspended.org 2027', 'Renewal for WWW.Suspended.ORG.', 'https://suspended.org/ hosting', '(suspended.org)'] as $text) {
+        eq(true, $line(11, $text), $text);
+    }
+    eq(true, $line(11, 'Hosting suspended.org', 'Item'), 'billable item');
+    foreach (['Website hosting', 'shop.suspended.org', 'notsuspended.org', 'suspended.org.np', 'mail to info@suspended.org'] as $text) {
+        eq(false, $line(11, $text), $text);
+    }
+    eq(false, $line(10, 'Hosting suspended.org'), 'another client');
+    eq(false, $line(11, 'Hosting suspended.org', 'DomainRegister'), 'domain renewal');
 });
 t('per-service setting wins over the default; suspended and overdue works; no pay_url without an unpaid invoice', function () use ($admin, $tab, $ask, $key, $in) {
     eq([200, ['ok' => true, 'show' => false, 'mode' => '1_month', 'next_due_date' => $in(-3), 'days_until_due' => -3, 'billing_cycle' => 'Monthly',
