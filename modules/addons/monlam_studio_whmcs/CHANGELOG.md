@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.1] - Development Preview
+
+Tested against a stand-in for WHMCS; not yet run in a WHMCS install.
+
+### Fixed
+- The website due date gave no Pay Now link for an invoice made by hand. An unpaid invoice of the same client now also counts when a hand-typed line or billable item names the service's domain. A hand-made invoice that does not name the domain still does not count.
+
 ## [0.12.0] - Development Preview
 
 Tested against a stand-in for WHMCS; not yet run in a WHMCS install.
