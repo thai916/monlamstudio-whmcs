@@ -1,7 +1,7 @@
 <?php
 /**
  * Monlam Studio WHMCS - Invoice, Payment & Billing Automation for WHMCS.
- * Three independently managed features: Pause Reminders, Quick Pay (Razorpay guest payments) and billing due dates for WordPress sites.
+ * Three independently managed features: Pause Reminders, Quick Pay (Razorpay guest payments) and billing due dates for websites.
  * Developed by Yak Brains for Monlam Designs. Development Preview.
  *
  * Copyright (C) 2026 Yak Brains
@@ -21,7 +21,7 @@ function monlam_studio_whmcs_config()
 {
     return array(
         'name' => 'Monlam Studio WHMCS',
-        'description' => 'Invoice, Payment & Billing Automation for WHMCS: Pause Reminders &amp; Suspension, Quick Pay (Razorpay guest payment links) and billing due dates for WordPress sites. <strong>Development Preview.</strong>',
+        'description' => 'Invoice, Payment & Billing Automation for WHMCS: Pause Reminders &amp; Suspension, Quick Pay (Razorpay guest payment links) and billing due dates for websites. <strong>Development Preview.</strong>',
         'version' => MONLAM_STUDIO_VERSION,
         'author' => 'Yak Brains',
         'language' => 'english',

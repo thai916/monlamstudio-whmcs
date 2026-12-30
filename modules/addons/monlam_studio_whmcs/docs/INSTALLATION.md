@@ -34,8 +34,8 @@ Open an invoice → **Monlam Studio WHMCS** panel → *Configure* → pause, opt
 3. Add the button snippet from `README.md` to your invoice email templates (*Invoice Created*, *Invoice Payment Reminder*, …). Nothing is edited automatically.
 4. Set Quick Pay to `enabled`. The invoice panel now shows the permanent URL (Copy / WhatsApp share). The Razorpay link is created only when the customer presses *Continue to Payment*.
 
-### Billing due date for WordPress sites
-Enable it, open *Addons ▸ Monlam Studio WHMCS ▸ WordPress Due Dates*, and copy the endpoint URL and the service's site key into the WordPress plugin. See `WORDPRESS-DUE-DATE.md`.
+### Billing due date for websites
+Enable it, open *Addons ▸ Monlam Studio WHMCS ▸ Website Due Dates*, and copy the endpoint URL and the service's site key into the website plugin (WordPress or PrestaShop). See `WORDPRESS-DUE-DATE.md`.
 
 ## 4. Payment reconciliation
 Payments are booked only after the Razorpay API confirms status, amount, currency and association. Anything unexpected is kept in the ledger (*Payments needing attention*) — never discarded, never refunded automatically. Details: `QUICKPAY-RECONCILIATION.md`.

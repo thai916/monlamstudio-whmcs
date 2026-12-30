@@ -1,6 +1,6 @@
 <?php
 /**
- * Monlam Studio WHMCS (Billing due date for WordPress sites) - WHMCS hook handlers
+ * Monlam Studio WHMCS (Billing due date for websites) - WHMCS hook handlers
  *
  * Copyright (C) 2026 Yak Brains
  * SPDX-License-Identifier: AGPL-3.0-only
