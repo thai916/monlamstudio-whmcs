@@ -6,6 +6,7 @@
 define('WHMCS', true);
 require dirname(__DIR__) . '/quick_pay/unit/harness.php';
 require dirname(__DIR__, 2) . '/modules/addons/monlam_studio_whmcs/features/billing_due/lib/Contract.php';
+require dirname(__DIR__, 2) . '/modules/addons/monlam_studio_whmcs/features/billing_due/lib/Tickets.php';
 
 use MonlamStudioWhmcs\BillingDue\Contract;
 
@@ -79,5 +80,20 @@ t('in the window modes a monthly service is shown only while an invoice is unpai
         }
     }
     eq([true, false], [Contract::show('always', 20, 'Monthly', false), Contract::show('off', 20, 'Monthly', true)]);
+});
+group('Support tickets');
+t('signature matches the vector in docs/SUPPORT-TICKETS.md; parse names the wrong field', function () {
+    $good = ['v' => 1, 'domain' => 'example.org', 'ts' => 1767000000, 'request_id' => '00112233445566778899aabbccddeeff', 'name' => 'Jane Doe',
+        'email' => 'jane@example.com', 'website' => 'https://example.org/shop', 'message' => "The checkout page is blank.\nSecond line.", 'sig' => 'x'];
+    $parsed = \MonlamStudioWhmcs\BillingDue\Tickets::parse(json_encode($good));
+    eq('64769387595a28ea8d10e24fb7ec9f337e19b2abc0aef15cab1a48467f310c22', \MonlamStudioWhmcs\BillingDue\Tickets::sign($parsed, str_repeat('0123456789abcdef', 4)));
+    $parse = function (array $change) use ($good) { return \MonlamStudioWhmcs\BillingDue\Tickets::parse(json_encode(array_merge($good, $change))); };
+    foreach (['name' => ' ', 'email' => 'jane@', 'website' => str_repeat('a', 201), 'message' => str_repeat('a', 5001)] as $field => $value) {
+        eq($field, $parse([$field => $value]));
+    }
+    eq('message', $parse(['message' => ['a']]));
+    eq('', $parse(['request_id' => 'ABC']));
+    eq('', $parse(['domain' => 'www.example.org']));
+    ok(is_array($parse(['message' => str_repeat('ཀ', 5000), 'website' => null])), 'length is counted in characters, website is optional');
 });
 finish();

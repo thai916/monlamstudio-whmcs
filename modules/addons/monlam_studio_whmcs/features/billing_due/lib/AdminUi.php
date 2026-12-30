@@ -9,6 +9,7 @@
 namespace MonlamStudioWhmcs\BillingDue;
 
 use MonlamStudioWhmcs\Core\Access;
+use MonlamStudioWhmcs\Core\Kv;
 use WHMCS\Database\Capsule;
 
 if (!defined('WHMCS')) {
@@ -104,6 +105,17 @@ JS;
         $mode = is_string($in['mode'] ?? null) ? $in['mode'] : '-';
         $serviceId = (int) ($in['service'] ?? 0);
         switch ((string) $in['monlam_billing_action']) {
+            case 'set_tickets':
+                $department = (int) ($in['department'] ?? 0);
+                if (!Capsule::table('tblticketdepartments')->where('id', $department)->exists()) {
+                    return ['danger', 'Choose a support department.'];
+                }
+                $on = !empty($in['tickets']);
+                Kv::set(Tickets::KV, $on ? '1' : '0');
+                Kv::set(Tickets::KV_DEPARTMENT, (string) $department);
+                Kv::set(Tickets::KV_CONFIRM, !empty($in['confirm']) ? '1' : '0');
+                Log::activity('support tickets from websites ' . ($on ? 'on' : 'off') . ', department #' . $department . ', by admin #' . Access::adminId());
+                return ['success', 'Support ticket settings saved.'];
             case 'set_pairing':
                 $on = ($in['pairing'] ?? '') === '1';
                 Pairing::setEnabled($on);
@@ -150,7 +162,7 @@ JS;
             . '<tr><td><strong>Global default</strong><br><span class="text-muted small">Used by services without their own setting</span></td><td><form method="post" class="form-inline">'
             . self::hidden(['token' => self::csrf(), 'monlam_billing_action' => 'set_default']) . self::modeSelect('mode', Modes::globalDefault(), false)
             . ' <button type="submit" class="btn btn-primary btn-sm">Save</button></form></td></tr></tbody></table>';
-        return $out . self::pairing() . self::serviceList($base) . self::products() . self::copyScript();
+        return $out . self::pairing() . self::tickets() . self::serviceList($base) . self::products() . self::copyScript();
     }
 
     private static function products(): string
@@ -204,6 +216,28 @@ JS;
                 . '</td><td>' . $result . '</td><td>' . ($key === null ? '' : self::lastSeen($key)) . '</td></tr>';
         }
         return $h . '</tbody></table>';
+    }
+
+    private static function tickets(): string
+    {
+        $h = '<h4>Support tickets from websites</h4><p>The support form of the website plugin (WordPress or PrestaShop) opens a ticket here, so the websites never need your support email address. '
+            . 'The visitor\'s name and email are not verified, so the ticket is not put on a client account.</p>';
+        $departments = Tickets::departments();
+        if ($departments === []) {
+            return $h . '<p class="text-muted">Create a support department in WHMCS first.</p>';
+        }
+        $box = function (string $name, bool $checked, string $label) {
+            return '<label style="display:block;font-weight:normal"><input type="checkbox" name="' . $name . '" value="1"' . ($checked ? ' checked' : '') . '> ' . self::e($label) . '</label>';
+        };
+        $h .= '<form method="post" style="margin-bottom:15px">' . self::hidden(['token' => self::csrf(), 'monlam_billing_action' => 'set_tickets'])
+            . $box('tickets', Tickets::enabled(), 'Accept support forms from websites')
+            . $box('confirm', Tickets::confirmationEmail(), 'Email the sender the usual "ticket opened" message')
+            . '<p>Department <select name="department" class="form-control input-sm" style="width:auto;display:inline-block">';
+        $current = Tickets::department();
+        foreach ($departments as $d) {
+            $h .= '<option value="' . (int) $d->id . '"' . ((int) $d->id === $current ? ' selected' : '') . '>' . self::e(html_entity_decode((string) $d->name, ENT_QUOTES, 'UTF-8')) . '</option>';
+        }
+        return $h . '</select> <button type="submit" class="btn btn-primary btn-sm">Save</button></p></form>';
     }
 
     private static function reason(string $error): string

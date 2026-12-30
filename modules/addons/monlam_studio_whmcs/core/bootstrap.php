@@ -12,7 +12,7 @@ if (!defined('WHMCS')) {
 }
 
 if (!defined('MONLAM_STUDIO_VERSION')) {
-    define('MONLAM_STUDIO_VERSION', '0.10.0');
+    define('MONLAM_STUDIO_VERSION', '0.11.0');
 }
 if (!defined('MONLAM_STUDIO_DIR')) {
     define('MONLAM_STUDIO_DIR', dirname(__DIR__));

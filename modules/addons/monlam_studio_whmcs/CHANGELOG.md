@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.0] - Development Preview
+
+Tested against a stand-in for WHMCS; not yet run in a WHMCS install.
+
+### Added
+- The support form of a WordPress or PrestaShop site can open a WHMCS ticket, through the new signed endpoint `ticket.php` (see `docs/SUPPORT-TICKETS.md`). Off by default: switch it on and pick the department on the **Website Due Dates** tab. New table `mod_monlam_tickets`, added on upgrade.
+
 ## [0.10.0] - Development Preview
 
 Tested against a stand-in for WHMCS; not yet run in a WHMCS install.

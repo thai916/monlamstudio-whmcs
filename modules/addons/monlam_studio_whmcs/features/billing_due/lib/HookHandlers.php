@@ -38,5 +38,6 @@ final class HookHandlers
     {
         RateLimiter::purge();
         Attempts::purge();
+        TicketLog::purge();
     }
 }
